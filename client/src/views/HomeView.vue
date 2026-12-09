@@ -250,7 +250,7 @@
         homeSummaryFolder &&
         !isSingleColumnLayout
       "
-      class="grid gap-[1.15rem] w-full min-w-0 px-4 text-muted mt-5"
+      class="home-layout__rail grid gap-[1.15rem] w-full min-w-0 px-4 text-muted mt-5"
       :aria-label="t('home.sidebar.ariaLabel')"
     >
       <div class="flex items-center gap-[0.8rem]">
@@ -726,6 +726,14 @@ onUnmounted(() => {
 @media (width > 768px) {
   .home-layout__header {
     row-gap: 1.5rem;
+  }
+
+  /* The suggestion rail is short next to a long feed: keep it in view instead
+     of letting it scroll away with the first screenful. */
+  .home-layout__rail {
+    position: sticky;
+    top: 1.25rem;
+    align-self: start;
   }
 
   .home-layout__stories {

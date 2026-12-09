@@ -142,7 +142,7 @@
         @fullscreen-change="handleHomeVideoFullscreenChange"
         @media-mute-request="appStore.setVideoMuted(true)"
         @media-unmute-request="appStore.setVideoMuted(false)"
-        @media-volume-change-request="appStore.setVideoMuted($event.detail === 0)"
+        @media-volume-change-request="appStore.setVideoVolume($event.detail)"
       >
         <media-provider :loaders.prop="streaming.loaders" />
         <LocalVideoFeedback
@@ -181,19 +181,21 @@
           </template>
           <template #trailing>
             <div v-if="showHomeVideoControls" class="feed-card__player-controls-group">
-              <media-mute-button
-                class="feed-card__player-control"
-                :aria-label="t('post.viewer.toggleSound')"
-              >
-                <span
-                  class="feed-card__player-control-icon feed-card__player-mute-icon feed-card__player-mute-icon--on i-fluent-speaker-2-16-regular"
-                  aria-hidden="true"
-                />
-                <span
-                  class="feed-card__player-control-icon feed-card__player-mute-icon feed-card__player-mute-icon--off i-fluent-speaker-mute-16-regular"
-                  aria-hidden="true"
-                />
-              </media-mute-button>
+              <VolumeControl>
+                <media-mute-button
+                  class="feed-card__player-control"
+                  :aria-label="t('post.viewer.toggleSound')"
+                >
+                  <span
+                    class="feed-card__player-control-icon feed-card__player-mute-icon feed-card__player-mute-icon--on i-fluent-speaker-2-16-regular"
+                    aria-hidden="true"
+                  />
+                  <span
+                    class="feed-card__player-control-icon feed-card__player-mute-icon feed-card__player-mute-icon--off i-fluent-speaker-mute-16-regular"
+                    aria-hidden="true"
+                  />
+                </media-mute-button>
+              </VolumeControl>
               <media-fullscreen-button
                 class="feed-card__player-control"
                 :aria-label="t('post.viewer.toggleFullscreen')"
@@ -485,6 +487,7 @@ import ConfirmDialog from './ConfirmDialog.vue';
 import PostCaptionModal from './PostCaptionModal.vue';
 import LocalVideoFeedback from './LocalVideoFeedback.vue';
 import ResilientImage from './ResilientImage.vue';
+import VolumeControl from './VolumeControl.vue';
 import { useLocalVideoPlayback } from '../composables/useLocalVideoPlayback';
 import VideoProgressFooter from './VideoProgressFooter.vue';
 
