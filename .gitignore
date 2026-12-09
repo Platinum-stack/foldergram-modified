@@ -1,0 +1,35 @@
+node_modules
+dist
+.env
+data/
+data/db/*.db
+data/db/*.sqlite
+data/db/*.sqlite-shm
+data/db/*.sqlite-wal
+data/gallery.sqlite
+data/gallery.sqlite-shm
+data/gallery.sqlite-wal
+coverage
+.playwright-mcp/
+client/test-results/
+client/playwright-report/
+client/dist
+server/dist
+docs/.vitepress/dist
+docs/.vitepress/cache
+docs/.vitepress/.temp
+data/gallery/*
+!data/gallery/.gitkeep
+data/thumbnails/*
+!data/thumbnails/.gitkeep
+data/previews/*
+!data/previews/.gitkeep
+gallery/*
+thumbnails/*
+previews/*
+.mocks/
+# Isolated Immich integration data and credentials
+data-test/
+# Machine-specific pnpm config and unused banner asset
+.npmrc
+client/public/github_banner.png

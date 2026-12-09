@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#4f46e5" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Foldergram" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <title>Foldergram</title>
+    <script>
+      // Match the startup screen to the saved theme before the app loads.
+      (function () {
+        var theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        try {
+          var savedTheme = window.localStorage.getItem('foldergram-theme');
+          if (savedTheme === 'light' || savedTheme === 'dark') theme = savedTheme;
+        } catch (_) {}
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+    <style>
+      /* ── Splash screen — shown before Vue boots ──────────────────── */
+      #fg-splash {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #f4f5f7;
+        z-index: 99999;
+      }
+      :root[data-theme="dark"] #fg-splash {
+        background: #0d1014;
+      }
+      .fg-splash__logo {
+        width: 96px;
+        height: 96px;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Branded splash: visible immediately, removed once Vue mounts -->
+    <div id="fg-splash" aria-hidden="true">
+      <img class="fg-splash__logo" src="/favicon.svg" width="96" height="96" alt="" />
+    </div>
+
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+    <script>
+      // Remove the startup screen once Vue has rendered its first element.
+      (function () {
+        var splash = document.getElementById('fg-splash');
+        var app = document.getElementById('app');
+        if (!splash || !app) return;
+        var observer = new MutationObserver(function () {
+          if (app.childElementCount > 0) {
+            observer.disconnect();
+            requestAnimationFrame(function () {
+              requestAnimationFrame(function () {
+                splash.remove();
+              });
+            });
+          }
+        });
+        observer.observe(app, { childList: true });
+      })();
+    </script>
+  </body>
+</html>

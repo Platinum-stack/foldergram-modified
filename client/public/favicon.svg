@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Foldergram — Bolder grid</title>
+  <defs>
+    <linearGradient id="background" x1="5" y1="3" x2="59" y2="61" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4f46e5"/>
+      <stop offset="1" stop-color="#ec4899"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16.5" fill="url(#background)"/>
+  <g fill="none" stroke="#fff" stroke-linejoin="round">
+    <rect x="13.7" y="13.7" width="36.6" height="36.6" rx="6.2" stroke-width="2.5"/>
+    <rect x="20.6" y="20.6" width="9" height="9" rx="1.5" stroke-width="2.4"/>
+    <rect x="20.6" y="34.4" width="9" height="9" rx="1.5" stroke-width="2.4"/>
+    <rect x="34.4" y="20.6" width="9" height="9" rx="1.5" stroke-width="2.4"/>
+    <rect x="34.4" y="34.4" width="9" height="9" rx="1.5" stroke-width="2.4"/>
+  </g>
+</svg>
