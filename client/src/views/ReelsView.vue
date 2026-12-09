@@ -6,7 +6,13 @@
       aria-hidden="true"
       data-test="reels-ambient"
     >
-      <div class="reels-view__ambient-media" :style="ambientImageStyle" />
+      <div
+        v-for="(layer, index) in ambientLayers"
+        :key="index"
+        class="reels-view__ambient-media"
+        :class="{ 'reels-view__ambient-media--visible': ambientVisibleLayer === index }"
+        :style="layer"
+      />
       <div class="reels-view__ambient-shade" />
     </div>
     <button v-if="isHomeOverlay" class="reels-view__close" type="button" :aria-label="t('common.close')" @click="closeViewer">
@@ -49,6 +55,7 @@
           :loading="reelsStore.loading"
           :external-metadata="showExternalMetadata"
           @active-change="handleActiveChange"
+          @preview-change="handlePreviewChange"
           @prefetch="handlePrefetch"
         >
           <template #mobile-action-rail="{ item }">
@@ -163,7 +170,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 
@@ -219,10 +226,43 @@ const isLandscapeFill = computed(() => Boolean(
   activeItem.value && activeItem.value.width > activeItem.value.height && !showExternalMetadata.value
 ));
 // Douyin-style ambient backdrop: a heavily blurred, darkened copy of the
-// current Reel's poster fills the space the video itself does not cover.
-const ambientImageStyle = computed(() => ({
-  backgroundImage: `url(${JSON.stringify(activeItem.value?.thumbnailUrl ?? '')})`
-}));
+// current Reel's poster fills the space the video itself does not cover. The
+// deck reports the panel under the viewport centre while a swipe is still
+// moving, so the backdrop changes with the gesture instead of after the snap.
+const ambientPreviewId = ref<number | null>(null);
+const ambientItem = computed(() => {
+  const preview = ambientPreviewId.value;
+  const previewItem = preview === null ? null : reelsStore.items.find((item) => item.id === preview);
+  return previewItem ?? activeItem.value;
+});
+const ambientLayers = reactive([{ backgroundImage: '' }, { backgroundImage: '' }]);
+const ambientVisibleLayer = ref(0);
+let ambientSwapTimer = 0;
+
+function handlePreviewChange(id: number) {
+  ambientPreviewId.value = id;
+}
+
+watch(
+  () => ambientItem.value?.thumbnailUrl ?? '',
+  (url) => {
+    if (!url) return;
+    const target = 1 - ambientVisibleLayer.value;
+    const style = `url(${JSON.stringify(url)})`;
+    if (ambientLayers[ambientVisibleLayer.value].backgroundImage === style) return;
+    ambientLayers[target].backgroundImage = style;
+    ambientVisibleLayer.value = target;
+    window.clearTimeout(ambientSwapTimer);
+    // Drop the faded-out layer so only one blurred copy stays composited.
+    ambientSwapTimer = window.setTimeout(() => {
+      ambientLayers[1 - ambientVisibleLayer.value].backgroundImage = '';
+    }, 320);
+  },
+  { immediate: true }
+);
+onBeforeUnmount(() => {
+  window.clearTimeout(ambientSwapTimer);
+});
 const knownFolders = computed(() => [...foldersStore.items, ...Object.values(foldersStore.summaryBySlug)]);
 const activeFolder = computed(() =>
   activeItem.value ? knownFolders.value.find((folder) => folder.slug === activeItem.value?.folderSlug) ?? null : null
@@ -510,7 +550,13 @@ watch(activeItem, (item) => {
   background-repeat: no-repeat;
   background-size: cover;
   filter: blur(58px) saturate(1.2) brightness(1.42);
+  opacity: 0;
   transform: scale(1.08);
+  transition: opacity 260ms ease;
+}
+
+.reels-view__ambient-media--visible {
+  opacity: 1;
 }
 
 .reels-view__ambient-shade {
@@ -950,7 +996,8 @@ watch(activeItem, (item) => {
 @media (prefers-reduced-motion: reduce) {
   .reels-view__rail-toggle,
   .reels-view__right-column,
-  .reels-view__rail-button {
+  .reels-view__rail-button,
+  .reels-view__ambient-media {
     transition-duration: 0.01ms;
   }
 

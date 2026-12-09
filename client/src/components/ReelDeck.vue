@@ -77,6 +77,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   activeChange: [id: number];
+  previewChange: [id: number];
   prefetch: [activeIndex: number];
 }>();
 
@@ -96,9 +97,32 @@ const lastRatio = computed(() => lastItem.value && lastItem.value.width > 0 && l
   ? lastItem.value.width / lastItem.value.height
   : 9 / 16);
 
+// The skeleton and the ambient backdrop paint their covers as CSS backgrounds,
+// which only start downloading when they become visible. Warming them for the
+// surrounding Reels keeps a swipe from flashing a blank panel.
+const PRELOAD_RADIUS = 3;
+const MAX_PRELOADED_COVERS = 240;
+const preloadedCovers = new Set<string>();
+
+function preloadNearbyCovers(activeIndex: number) {
+  if (activeIndex < 0) return;
+  if (preloadedCovers.size > MAX_PRELOADED_COVERS) preloadedCovers.clear();
+
+  for (let index = activeIndex - PRELOAD_RADIUS; index <= activeIndex + PRELOAD_RADIUS; index += 1) {
+    const url = props.items[index]?.thumbnailUrl;
+    if (!url || preloadedCovers.has(url)) continue;
+    preloadedCovers.add(url);
+    const image = new Image();
+    image.decoding = 'async';
+    image.src = url;
+  }
+}
+
 let resizeObserver: ResizeObserver | null = null;
 let scrollFrame = 0;
 let scrollAnimation = 0;
+let previewFrame = 0;
+let previewIndex = -1;
 let navigationLock = false;
 let navigationFallbackTimer = 0;
 let navigationSettleTimer = 0;
@@ -157,6 +181,10 @@ function updateActiveReel() {
   }
 
   const activeIndex = props.items.findIndex((item) => item.id === activeReelId);
+  if (activeIndex >= 0 && activeIndex !== previewIndex) {
+    previewIndex = activeIndex;
+    emit('previewChange', activeReelId);
+  }
   if (shouldPrefetchReels(activeIndex, props.items.length)) {
     emit('prefetch', activeIndex);
   }
@@ -168,6 +196,61 @@ function scheduleActiveUpdate() {
   }
 
   scrollFrame = window.requestAnimationFrame(updateActiveReel);
+}
+
+// The ambient backdrop follows the panel under the viewport centre while a
+// gesture is still moving, so the blurred cover changes with the swipe instead
+// of after the snap. Only the backdrop previews; the layout and the playing
+// Reel keep switching once the scroll settles.
+function updatePreviewReel() {
+  previewFrame = 0;
+  const scroller = scrollerElement.value;
+  if (!scroller || props.items.length === 0) {
+    return;
+  }
+
+  const { scrollPaddingTop, scrollPaddingBottom } = getComputedStyle(scroller);
+  const topInset = parseFloat(scrollPaddingTop) || 0;
+  const bottomInset = parseFloat(scrollPaddingBottom) || 0;
+  const center = scroller.scrollTop + topInset +
+    Math.max(0, scroller.clientHeight - topInset - bottomInset) / 2;
+
+  if (previewIndex < 0) {
+    const activeIndex = props.items.findIndex(item => item.id === props.activeReelId);
+    previewIndex = activeIndex >= 0 ? activeIndex : 0;
+  }
+
+  // A gesture moves at most a couple of panels per frame, so a small window
+  // around the previous match avoids measuring the whole library every frame.
+  const start = Math.max(0, previewIndex - 4);
+  const end = Math.min(props.items.length - 1, previewIndex + 4);
+  let bestIndex = previewIndex;
+  let bestDistance = Infinity;
+  for (let index = start; index <= end; index += 1) {
+    const panel = panelElements.get(props.items[index].id);
+    if (!panel) {
+      continue;
+    }
+    const distance = Math.abs(panel.offsetTop + panel.offsetHeight / 2 - center);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      bestIndex = index;
+    }
+  }
+
+  if (bestIndex === previewIndex) {
+    return;
+  }
+  previewIndex = bestIndex;
+  emit('previewChange', props.items[bestIndex].id);
+}
+
+function schedulePreviewUpdate() {
+  if (previewFrame !== 0) {
+    return;
+  }
+
+  previewFrame = window.requestAnimationFrame(updatePreviewReel);
 }
 
 function clearNavigationTimers() {
@@ -209,6 +292,10 @@ function scheduleNavigationSettleUnlock() {
 }
 
 function handleScroll() {
+  // The backdrop preview has to track the finger even while the deck drives
+  // its own snap animation, so it is scheduled before the navigation guard.
+  schedulePreviewUpdate();
+
   if (navigationLock) {
     scheduleNavigationSettleUnlock();
   }
@@ -378,8 +465,10 @@ function handleKeydown(event: KeyboardEvent) {
 watch(
   () => props.items.map((item) => item.id),
   async () => {
+    previewIndex = -1;
     await nextTick();
     scheduleActiveUpdate();
+    schedulePreviewUpdate();
 
     if (resizeObserver) {
       resizeObserver.disconnect();
@@ -403,6 +492,12 @@ watch(
   () => {
     scheduleActiveUpdate();
   }
+);
+
+watch(
+  () => [renderedActiveIndex.value, props.items.length] as const,
+  ([activeIndex]) => preloadNearbyCovers(activeIndex),
+  { immediate: true }
 );
 
 onMounted(async () => {
@@ -432,6 +527,10 @@ onBeforeUnmount(() => {
   if (scrollFrame !== 0) {
     window.cancelAnimationFrame(scrollFrame);
     scrollFrame = 0;
+  }
+  if (previewFrame !== 0) {
+    window.cancelAnimationFrame(previewFrame);
+    previewFrame = 0;
   }
   cancelScrollAnimation();
 
