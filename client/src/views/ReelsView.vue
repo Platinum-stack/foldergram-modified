@@ -761,17 +761,18 @@ watch(activeItem, (item) => {
     transform: translate(calc(-1 * var(--desktop-content-compensation)), -50%);
   }
 
-  /* The icons sit on top of the picture, so they need one consistent light
-     color instead of the theme text color (which is dark in light appearance). */
+  /* Landscape Reels put the rail on top of the picture. Follow the theme
+     instead of forcing white: dark icons in light appearance, light icons in
+     dark appearance, with a shadow so they stay readable over the frame. */
   .reels-view__layout.reels-view__layout--active-landscape .reels-view__action-rail--desktop :deep(.reel-action-rail__button:not(.reel-action-rail__button--liked)),
   .reels-view__layout.reels-view__layout--active-landscape .reels-view__action-rail--desktop :deep(.collection-bookmark__button) {
-    color: rgba(255, 255, 255, 0.96);
+    color: var(--text);
     filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.28));
   }
 
   .reels-view__layout.reels-view__layout--active-landscape .reels-view__action-rail--desktop :deep(.reel-action-rail__button:not(.reel-action-rail__button--liked):hover:not(:disabled)),
   .reels-view__layout.reels-view__layout--active-landscape .reels-view__action-rail--desktop :deep(.collection-bookmark__button:hover:not(:disabled)) {
-    color: #fff;
+    color: var(--text);
   }
 }
 
