@@ -25,6 +25,7 @@
         :item="item"
         :folder="folderLookup.get(item.folderSlug) ?? null"
         :active="item.id === activeReelId"
+        :preload="index === renderedActiveIndex + 1"
         :video-preparation="videoPreparation"
         :next-video-playback-url="item.id === activeReelId ? items[index + 1]?.videoPlaybackUrl ?? undefined : undefined"
         :external-metadata="externalMetadata"

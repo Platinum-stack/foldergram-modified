@@ -50,8 +50,14 @@ export interface LocalVideoState {
   failed: boolean;
 }
 
+// Fired when the Reel being watched actually starts running.
+const REEL_PLAYING_EVENT = 'foldergram:reel-playing';
+
 export interface LocalVideoOptions {
   active?: () => boolean;
+  // Adjacent Reels may buffer their opening window before they are visible so a
+  // swipe lands on an already decoded first frame.
+  preload?: () => boolean;
   autoplay?: () => boolean;
   original?: () => boolean;
   next?: () => string | undefined;
@@ -110,6 +116,7 @@ export class LocalVideoDelivery {
   private lastPulse = 0;
   private reopened = false;
   private readyPublished = false;
+  private prepareFailures = 0;
   private playbackRate = 1;
 
   constructor(
@@ -144,9 +151,30 @@ export class LocalVideoDelivery {
     player.addEventListener('keydown', this.onControlPress, true);
     this.video.addEventListener('pause', this.onNativePause);
     this.video.addEventListener('loadeddata', this.onLoadedData);
+    this.video.addEventListener('playing', this.onSiblingPlayingStarted);
+    if (this.options.preload) window.addEventListener(REEL_PLAYING_EVENT, this.onSiblingPlaying);
     this.monitor = setInterval(() => this.checkPlayback(), 1000);
     this.syncAvailability();
   }
+
+  // Announces that the Reel being watched is running, which is the signal a
+  // neighbour waits for before spending the converter on its own opening.
+  private onSiblingPlayingStarted = () => {
+    if (this.options.active?.()) window.dispatchEvent(new Event(REEL_PLAYING_EVENT));
+  };
+
+  private onSiblingPlaying = () => {
+    this.prepare();
+  };
+
+  // Opens this Reel's session and decoded opening window while it is still
+  // offscreen, so a swipe only has to attach an already buffered video. Two
+  // failures stop the background retries; activation still opens it normally.
+  prepare = () => {
+    if (this.prepareFailures >= 2) return;
+    if (this.phase !== 'idle' || !this.source || !this.canPrepare()) return;
+    void this.scheduleOpen();
+  };
 
   private canPlay() {
     const fullscreen = this.ctx.$state.fullscreen();
@@ -154,7 +182,24 @@ export class LocalVideoDelivery {
       (fullscreen || ((this.options.active?.() ?? true) && this.visible));
   }
 
+  // Playback stays gated by canPlay(); preloading only lets an adjacent Reel
+  // open its session and decode its opening window while it is still offscreen.
+  private canPrepare() {
+    if (this.disposed || document.visibilityState === 'hidden') return false;
+    if (this.ctx.$state.fullscreen() || this.canPlay()) return true;
+    return (this.options.preload?.() ?? false) && this.activeVideoPlaying();
+  }
+
+  // A speculative neighbour must never take the converter from the Reel the
+  // person is actually watching, so it only prepares once another video plays.
+  private activeVideoPlaying() {
+    return [...document.querySelectorAll('video')].some(video =>
+      video !== this.video && !video.paused && video.readyState >= 2);
+  }
+
   syncAvailability = () => {
+    // Availability tracks playback (focus), not preloading: the transition to
+    // available is what starts a preloaded neighbour once it becomes visible.
     const available = this.canPlay();
     if (available === this.available) return;
     this.available = available;
@@ -269,12 +314,14 @@ export class LocalVideoDelivery {
     this.mode = undefined;
     this.readyPublished = false;
     this.reopened = false;
+    this.prepareFailures = 0;
     this.intended = this.options.autoplay?.() ?? false;
-    if (this.canPlay()) await this.scheduleOpen();
+    if (this.canPrepare()) await this.scheduleOpen();
   }
 
   async play() {
     this.intended = true;
+    this.prepareFailures = 0;
     if (!this.canPlay()) return;
     if (this.phase === 'error') {
       this.mode = undefined;
@@ -430,7 +477,7 @@ export class LocalVideoDelivery {
   }
 
   private async open(at: number, selection = this.mode, prepared?: Upcoming, resumeWindow = false) {
-    if (!this.canPlay() || !this.source) {
+    if (!this.canPrepare() || !this.source) {
       prepared?.controller.abort();
       void prepared?.result.then(release);
       return;
@@ -687,7 +734,16 @@ export class LocalVideoDelivery {
   }
 
   private fail() {
-    if (this.phase === 'error' || !this.canPlay()) return;
+    if (this.phase === 'error') return;
+    if (!this.canPlay()) {
+      // A speculative neighbour must stay retryable: release what it opened and
+      // go idle so activation (or the next preload tick) opens it normally.
+      this.detach();
+      this.phase = 'idle';
+      this.prepareFailures += 1;
+      this.publishState();
+      return;
+    }
     if (this.mode === 'original') void this.open(this.position, 'standard');
     else if (this.mode === 'standard') void this.open(this.position, 'low');
     else {
@@ -700,6 +756,10 @@ export class LocalVideoDelivery {
   }
 
   private checkPlayback() {
+    // A neighbour can gain its preload slot (or finish watching for another
+    // video to start) without any event reaching it. Retry the speculative
+    // opening here so the next swipe always lands on a buffered Reel.
+    if (!this.disposed && this.phase === 'idle') this.prepare();
     if (!this.canPlay() || !this.attached) return;
     const now = Date.now();
     if (this.session && now - this.lastPulse > 12_000) {
@@ -730,6 +790,8 @@ export class LocalVideoDelivery {
     this.ctx.player.el?.removeEventListener('keydown', this.onControlPress, true);
     this.video.removeEventListener('pause', this.onNativePause);
     this.video.removeEventListener('loadeddata', this.onLoadedData);
+    this.video.removeEventListener('playing', this.onSiblingPlayingStarted);
+    window.removeEventListener(REEL_PLAYING_EVENT, this.onSiblingPlaying);
     this.cancelWarmup();
     this.detach();
   }
@@ -821,5 +883,5 @@ export function createLocalVideoLoader(endpoint: () => string | undefined, optio
   };
   return { loaders: [loader], sync: () => delivery?.syncAvailability(), quality: () => delivery?.changeQuality(),
     play: () => delivery?.play(), pause: () => delivery?.pause(), cancelWarmup: () => delivery?.cancelWarmup(),
-    destroy: () => { delivery?.destroy(); dispose?.(); } };
+    prepare: () => delivery?.prepare(), destroy: () => { delivery?.destroy(); dispose?.(); } };
 }

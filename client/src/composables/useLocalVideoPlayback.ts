@@ -17,6 +17,7 @@ export function useLocalVideoPlayback(endpoint: () => string | undefined, option
     loaders: playback.loaders,
     state,
     play: async () => { await playback.play()?.catch(() => undefined); },
-    pause: playback.pause
+    pause: playback.pause,
+    prepare: playback.prepare
   };
 }

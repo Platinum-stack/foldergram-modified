@@ -175,6 +175,9 @@ const props = defineProps<{
   nextVideoPlaybackUrl?: string;
   videoPreparation?: ReelVideoPreparation;
   externalMetadata?: boolean;
+  // The Reel right after the active one buffers its opening window ahead of the
+  // swipe so it can start on the first frame instead of a skeleton.
+  preload?: boolean;
 }>();
 // Readiness belongs to this mounted player and its current media source.
 // Retained history entries keep it; remounts and source changes reset it.
@@ -186,6 +189,7 @@ const videoMuteStorage = createVideoMuteStorage(() => appStore.videoMuted);
 const playerElement = ref<MediaPlayerElement | null>(null);
 const streaming = useLocalVideoPlayback(() => props.item.videoPlaybackUrl, {
   active: () => props.active, autoplay: () => true,
+  preload: () => props.preload,
   next: () => props.nextVideoPlaybackUrl,
   reelPreparation: props.videoPreparation,
   onAutoplayBlocked: () => { isPaused.value = true; }
@@ -194,7 +198,11 @@ useNativeVideoMuteSync(playerElement, () => appStore.videoMuted, (muted) => appS
 const isPaused = ref(false);
 let userPaused = false;
 const isUsingOriginalFallback = ref(false);
-const playerLoadMode = computed(() => (props.active ? 'eager' : 'visible'));
+// Mounted players are bounded to the active panel ±2, so every local Reel may
+// load eagerly; the provider only opens a session for the watched Reel and the
+// immediate next one. Items without a local playback endpoint keep the native
+// MP4 preview lazy instead of downloading it offscreen.
+const playerLoadMode = computed(() => (props.item.videoPlaybackUrl ? 'eager' : 'visible'));
 const originalMediaId = computed(() => props.item.mediaItems?.[0]?.imageId ?? props.item.id);
 const currentVideoSrc = computed(() => (isUsingOriginalFallback.value ? getOriginalMediaUrl(originalMediaId.value) : props.item.previewUrl));
 const videoSource = computed<PlayerSrc>(() => ({
@@ -443,6 +451,15 @@ watch(
     }
 
     void syncPlayback();
+  }
+);
+
+// The immediate next Reel starts buffering its opening window as soon as it
+// gains the slot, so the swipe lands on a decoded first frame.
+watch(
+  () => props.preload,
+  (preload) => {
+    if (preload) streaming.prepare();
   }
 );
 
