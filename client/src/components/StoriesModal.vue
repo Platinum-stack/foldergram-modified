@@ -359,7 +359,7 @@ const transitionPending = ref(false);
 const isCapsuleSwitching = ref(false);
 const videoElement = ref<HTMLVideoElement | null>(null);
 const streamingVideo = ref<MediaPlayerElement | null>(null);
-const videoMuteStorage = createVideoMuteStorage(() => appStore.videoMuted);
+const videoMuteStorage = createVideoMuteStorage(() => appStore.videoMuted, () => appStore.videoVolume);
 useNativeVideoMuteSync(streamingVideo, () => appStore.videoMuted, muted => appStore.setVideoMuted(muted));
 
 let previousBodyOverflow = '';

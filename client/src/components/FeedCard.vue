@@ -530,7 +530,7 @@ const emit = defineEmits<{
 }>();
 
 const appStore = useAppStore();
-const videoMuteStorage = createVideoMuteStorage(() => appStore.videoMuted);
+const videoMuteStorage = createVideoMuteStorage(() => appStore.videoMuted, () => appStore.videoVolume);
 const authStore = useAuthStore();
 const feedStore = useFeedStore();
 const likesStore = useLikesStore();

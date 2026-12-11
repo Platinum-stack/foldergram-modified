@@ -185,7 +185,7 @@ const videoReady = ref(false);
 const legacyFailed = ref(false);
 const { t } = useI18n();
 const appStore = useAppStore();
-const videoMuteStorage = createVideoMuteStorage(() => appStore.videoMuted);
+const videoMuteStorage = createVideoMuteStorage(() => appStore.videoMuted, () => appStore.videoVolume);
 const playerElement = ref<MediaPlayerElement | null>(null);
 const streaming = useLocalVideoPlayback(() => props.item.videoPlaybackUrl, {
   active: () => props.active, autoplay: () => true,

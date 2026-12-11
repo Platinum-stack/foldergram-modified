@@ -648,7 +648,7 @@
 
   const likesStore = useLikesStore()
   const appStore = useAppStore()
-  const videoMuteStorage = createVideoMuteStorage(() => appStore.videoMuted)
+  const videoMuteStorage = createVideoMuteStorage(() => appStore.videoMuted, () => appStore.videoVolume)
   const authStore = useAuthStore()
   const foldersStore = useFoldersStore()
   const route = useRoute()
