@@ -746,7 +746,7 @@ watch(activeItem, (item) => {
 
   .reels-view__layout--active-landscape .reels-view__right-column {
     left: auto;
-    right: clamp(0.5rem, 1.2vw, 1.1rem);
+    right: var(--reels-rail-edge-base);
     height: 100%;
     z-index: 6;
     transform: translateY(-50%);
@@ -772,6 +772,10 @@ watch(activeItem, (item) => {
   --reels-nav-button-size: 0px;
   --reels-details-offset: 2.05rem;
   --reels-details-width: 0px;
+  /* Distance from the floating rail to the right viewport edge. The details
+     panel may only open right when this gap can hold it. */
+  --reels-rail-edge-base: clamp(0.5rem, 1.2vw, 1.1rem);
+  --reels-rail-edge-gap: var(--reels-rail-edge-base);
   --reels-metadata-gap: 3.5rem;
   --reels-metadata-width: 0px;
   --reels-desktop-stage-width: 24.4rem;
@@ -807,13 +811,7 @@ watch(activeItem, (item) => {
       ),
       15.5rem
     );
-    --reels-details-width: max(
-      0px,
-      calc(
-        (100cqw - var(--reels-desktop-stage-width) - var(--reels-desktop-column-gap)) / 2
-        - var(--reels-details-offset) - var(--reels-nav-inset) - var(--reels-nav-button-size)
-      )
-    );
+    --reels-details-width: max(0px, calc(var(--reels-rail-edge-gap) - 0.2rem));
   }
 }
 
@@ -1164,13 +1162,18 @@ watch(activeItem, (item) => {
 
   .reels-view .reels-view__right-column {
     left: auto;
-    right: clamp(0.5rem, 1.2vw, 1.1rem);
+    right: var(--reels-rail-edge-base);
     height: 100%;
     z-index: 6;
     transform: translateY(-50%);
     /* Keep the collapse shift smooth, but never animate between Reels: both
        orientations resolve to the same transform once the rail is hidden. */
     transition: transform 180ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* The collapsed sidebar moves the rail left, so its right-hand gap grows. */
+  .reels-view.reels-view--rail-hidden .reels-view__layout {
+    --reels-rail-edge-gap: calc(var(--reels-rail-edge-base) + var(--desktop-content-compensation));
   }
 
   /* The rail-hidden class sits on the same element as .reels-view, so this

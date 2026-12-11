@@ -231,14 +231,25 @@ watch(
 <style scoped>
 .reels-info-sidebar {
   position: relative;
-  width: min(22rem, calc(100vw - 8rem));
-  max-height: min(34rem, calc(100vh - 2rem));
+  /* Sized so the common case fits without scrolling: a wider card wraps less
+     content and the taller cap uses the available viewport height. */
+  width: min(24rem, calc(100vw - 8rem));
+  max-height: min(40rem, calc(100vh - 2rem));
   padding: 1rem;
   border: 1px solid color-mix(in srgb, var(--border) 86%, transparent 14%);
   border-radius: 1.35rem;
   background: color-mix(in srgb, var(--surface) 96%, white 4%);
   box-shadow: 0 22px 48px rgba(15, 20, 25, 0.18);
+  /* The pointer tail sits outside the box; never let it add a scroll axis. */
+  overflow-x: hidden;
   overflow-y: auto;
+  /* A very long caption may still scroll, but the rounded card keeps clean
+     edges instead of showing scrollbars over its content. */
+  scrollbar-width: none;
+}
+
+.reels-info-sidebar::-webkit-scrollbar {
+  display: none;
 }
 
 .reels-info-sidebar::before {
@@ -434,13 +445,13 @@ watch(
 
 @media (max-width: 1100px) {
   .reels-info-sidebar {
-    width: min(20rem, calc(100vw - 8rem));
+    width: min(22rem, calc(100vw - 8rem));
   }
 }
 
 @media (max-width: 900px) {
   .reels-info-sidebar {
-    width: min(18.5rem, calc(100vw - 7rem));
+    width: min(20rem, calc(100vw - 7rem));
   }
 }
 </style>
