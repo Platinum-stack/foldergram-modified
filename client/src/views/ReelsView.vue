@@ -1,5 +1,5 @@
 <template>
-  <section class="reels-view" :class="{ 'reels-view--home-overlay': isHomeOverlay, 'reels-view--rail-hidden': appStore.reelsRailHidden }">
+  <section class="reels-view" :class="{ 'reels-view--home-overlay': isHomeOverlay, 'reels-view--rail-hidden': appStore.reelsRailHidden || isHomeOverlay }">
     <div
       v-if="activeItem?.thumbnailUrl"
       class="reels-view__ambient"
@@ -760,20 +760,6 @@ watch(activeItem, (item) => {
   .reels-view--rail-hidden .reels-view__layout--active-landscape .reels-view__right-column {
     transform: translate(calc(-1 * var(--desktop-content-compensation)), -50%);
   }
-
-  /* Landscape Reels put the rail on top of the picture. Follow the theme
-     instead of forcing white: dark icons in light appearance, light icons in
-     dark appearance, with a shadow so they stay readable over the frame. */
-  .reels-view__layout.reels-view__layout--active-landscape .reels-view__action-rail--desktop :deep(.reel-action-rail__button:not(.reel-action-rail__button--liked)),
-  .reels-view__layout.reels-view__layout--active-landscape .reels-view__action-rail--desktop :deep(.collection-bookmark__button) {
-    color: var(--text);
-    filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.28));
-  }
-
-  .reels-view__layout.reels-view__layout--active-landscape .reels-view__action-rail--desktop :deep(.reel-action-rail__button:not(.reel-action-rail__button--liked):hover:not(:disabled)),
-  .reels-view__layout.reels-view__layout--active-landscape .reels-view__action-rail--desktop :deep(.collection-bookmark__button:hover:not(:disabled)) {
-    color: var(--text);
-  }
 }
 
 .reels-view__layout {
@@ -1053,8 +1039,20 @@ watch(activeItem, (item) => {
   gap: 1.25rem;
 }
 
-.reels-view__action-rail--desktop :deep(.reel-action-rail__button:not(.reel-action-rail__button--liked)) {
-  color: var(--text);
+/* The desktop rail floats over the picture, so its icons stay white in both
+   appearances. A tight dark edge plus a soft ambient shadow keeps them
+   readable on bright frames as well as on dark ones. */
+.reels-view__action-rail--desktop :deep(.reel-action-rail__button:not(.reel-action-rail__button--liked)),
+.reels-view__action-rail--desktop :deep(.collection-bookmark__button) {
+  color: #fff;
+  filter:
+    drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5))
+    drop-shadow(0 6px 16px rgba(0, 0, 0, 0.28));
+}
+
+.reels-view__action-rail--desktop :deep(.reel-action-rail__button:not(.reel-action-rail__button--liked):hover:not(:disabled)),
+.reels-view__action-rail--desktop :deep(.collection-bookmark__button:hover:not(:disabled)) {
+  color: #fff;
 }
 
 .reels-view__action-rail--desktop :deep(.reel-action-rail__icon) {

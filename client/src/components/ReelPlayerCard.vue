@@ -200,9 +200,11 @@ let userPaused = false;
 const isUsingOriginalFallback = ref(false);
 // Mounted players are bounded to the active panel ±2, so every local Reel may
 // load eagerly; the provider only opens a session for the watched Reel and the
-// immediate next one. Items without a local playback endpoint keep the native
-// MP4 preview lazy instead of downloading it offscreen.
-const playerLoadMode = computed(() => (props.item.videoPlaybackUrl ? 'eager' : 'visible'));
+// immediate next one. The active or preloaded card still loads eagerly when it
+// has no local playback endpoint, while the remaining native MP4 previews stay
+// lazy instead of downloading offscreen.
+const playerLoadMode = computed(() =>
+  (props.active || props.preload || props.item.videoPlaybackUrl ? 'eager' : 'visible'));
 const originalMediaId = computed(() => props.item.mediaItems?.[0]?.imageId ?? props.item.id);
 const currentVideoSrc = computed(() => (isUsingOriginalFallback.value ? getOriginalMediaUrl(originalMediaId.value) : props.item.previewUrl));
 const videoSource = computed<PlayerSrc>(() => ({

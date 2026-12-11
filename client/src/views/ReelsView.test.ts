@@ -442,13 +442,13 @@ describe('ReelsView', () => {
     const wrapper = mount(ReelsView);
     await flushPromises();
 
-    const backdrop = wrapper.get('[data-test="reels-ambient"] .reels-view__ambient-media');
+    const backdrop = wrapper.get('[data-test="reels-ambient"] .reels-view__ambient-media--visible');
     expect(backdrop.attributes('style')).toContain('/thumbs/101.webp');
 
     await wrapper.get('[data-test="emit-active-change"]').trigger('click');
     await flushPromises();
 
-    expect(wrapper.get('[data-test="reels-ambient"] .reels-view__ambient-media').attributes('style'))
+    expect(wrapper.get('[data-test="reels-ambient"] .reels-view__ambient-media--visible').attributes('style'))
       .toContain('/thumbs/202.webp');
     wrapper.unmount();
   });
