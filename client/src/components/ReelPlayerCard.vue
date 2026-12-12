@@ -39,7 +39,6 @@
           :cover-fit="item.height > item.width ? 'cover' : 'contain'"
           :active="active"
           :state="streaming.source.value ? streaming.state.value : { pending: false, hasFrame: false, failed: legacyFailed }"
-          :spinner-delay="REEL_LOADING_SPINNER_DELAY_MS"
           @retry="retryPlayback"
         />
         <media-poster
@@ -226,7 +225,6 @@ let removePlayerEventListeners: (() => void) | null = null;
 let autoplayRetryAttempts = 0;
 let autoplayRetryTimer = 0;
 
-const REEL_LOADING_SPINNER_DELAY_MS = 650;
 const AUTOPLAY_RETRY_DELAY_MS = 140;
 const MAX_AUTOPLAY_RETRIES = 3;
 
