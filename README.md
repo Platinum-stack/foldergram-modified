@@ -1,459 +1,170 @@
 <div align="center">
 
-<a href="https://demo.foldergram.app/">
-  <img src="docs/media/foldergram-readme.gif" alt="Foldergram demo showing the Home feed, Reels, and Library" />
-</a>
-<br /><br />
-<a href="https://foldergram.app/">
-  <img src="client/public/favicon.svg" width="80" alt="Foldergram Logo" />
-</a>
+# Foldergram 修改版 v1.1
 
-# Foldergram
+**基于开源项目 [Foldergram](https://github.com/foldergram/foldergram) 1.4.2 的本地修改版，重点强化 Reels 短视频浏览体验。**
 
-**Local-first photo and video gallery for your folders, with Instagram-inspired browsing and optional read-only Immich integration.**
-
-[![Available on GHCR](https://img.shields.io/badge/GHCR-foldergram-blue?style=flat-square&logo=docker)](https://github.com/foldergram/foldergram/pkgs/container/foldergram)
-[![LIVE DEMO](https://img.shields.io/badge/LIVE%20DEMO-FOLDERGRAM-a951ab?style=flat-square&logo=googlechrome&logoColor=white)](https://demo.foldergram.app/)
-[![Node.js Version](https://img.shields.io/badge/Node.js-22%20LTS-green?style=flat-square&logo=nodedotjs)](https://nodejs.org/)
-[![Vue 3](https://img.shields.io/badge/Vue.js-3-4fc08d?style=flat-square&logo=vuedotjs)](https://vuejs.org/)
-[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg?style=flat-square)](https://www.gnu.org/licenses/agpl-3.0)
-[![Discord](https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/XPMu6b2NjB)
-[![Patreon](https://img.shields.io/badge/Patreon-Support%20development-F96854?style=flat-square&logo=patreon&logoColor=white)](https://www.patreon.com/sajjadalis)
-
-[Website](https://foldergram.app/) • [Documentation](https://docs.foldergram.app/) • [Live Demo](https://demo.foldergram.app/) • [Features](#features) • [Installation](#installation) • [Configuration](#configuration) • [Tech Stack](#tech-stack) • [Contributing](CONTRIBUTING.md)
-
-**Try the public demo:** [demo.foldergram.app](https://demo.foldergram.app/)
+[![版本](https://img.shields.io/badge/fork-v1.1-4fc08d?style=flat-square)](README.md)
+[![上游版本](https://img.shields.io/badge/upstream-v1.4.2-blue?style=flat-square)](https://github.com/foldergram/foldergram)
+[![Node.js](https://img.shields.io/badge/Node.js-22%20LTS-green?style=flat-square)](https://nodejs.org/)
+[![Vue](https://img.shields.io/badge/Vue.js-3-4fc08d?style=flat-square)](https://vuejs.org/)
+[![License](https://img.shields.io/badge/License-AGPL_v3-blue.svg?style=flat-square)](LICENSE)
 
 </div>
 
 ---
 
-Foldergram brings your photos and videos together in a self-hosted gallery with a familiar feed, folder profiles, and a media viewer. Browse multiple local galleries, connect Immich, or use both, with originals kept where they are.
+## 这是什么
 
-## Multiple local galleries
+本项目是从开源项目 [foldergram/foldergram](https://github.com/foldergram/foldergram) 修改而来的个人使用版本，称为 **Foldergram 修改版 1.1**。
 
-Keep photos and videos across several folders or drives and browse them together in Foldergram. Manage each location in **Settings → Sources**, with your existing gallery included automatically and originals kept in place. [Set up local galleries →](docs/local-galleries.md)
+上游 Foldergram 是一个本地优先、自托管的照片/视频画廊：把本地文件夹映射成 Instagram 风格的 App Folder 主页，提供 Home 信息流、Reels 视频流、Library 浏览、轮播帖子、只读 Immich 集成等功能。上游代码基线为 **v1.4.2**，许可证为 **AGPL-3.0**。
 
-## Immich integration
+本修改版完整保留了上游的架构、数据格式和运行方式，主要改动集中在前端 Reels 页面与本地视频播放体验。
 
-Connect your Immich folders and albums to enjoy Foldergram's browsing experience alongside local media, or use it with Immich alone. The connection is read-only, and your Foldergram likes and saved collections stay local. [Connect Immich →](docs/immich.md)
+## 与上游 Foldergram 的区别
 
-## Features
+| 模块 | 上游 Foldergram 1.4.2 | 本修改版 1.1 |
+| --- | --- | --- |
+| Reels 背景 | 当前视频的海报做静态模糊背景 | 滑动过程中由预览卡片驱动模糊背景，双层交叉淡入，跟手切换 |
+| 封面预载 | 仅按需加载当前可见项 | 预载当前项前后 3 张封面，上限 240 张，减少滑动空白闪烁 |
+| 视频预载 | 主要依赖当前 Video 的按需流式播放 | 当前视频开始播放后，相邻 Reel 可提前建立会话并缓冲首帧；失败重试次数受限，避免抢占转换器 |
+| 加载反馈 | 播放前显示加载 spinner | 移除 spinner，封面保留到首帧出现；失败时才显示错误与重试 |
+| 音量恢复 | 播放器初始化时音量逻辑不完善 | `createVideoMuteStorage` 支持读取已保存音量，Home/Post/Reels/Stories 四类播放器统一恢复 |
+| 全屏播放 | 依赖浏览器/播放器原生能力 | Reels 播放器新增页面全屏按钮；进入全屏时冻结 deck 的 snap 和自动切换，退出后重新对齐 |
+| 首页侧栏 | 随页面滚动 | Home 右侧推荐栏改为 sticky，长列表浏览时保持在视口内 |
+| 音量控件 | 直接使用静音按钮 | Home 信息流改用 `VolumeControl`，可调音量而不只是静音 |
+| 横屏 Reels 操作栏 | 固定配色 | 横屏桌面操作栏改为跟随主题文字色，并保留阴影保证可读性 |
+| 信息侧栏 | 较窄、滚动条可见 | Reels 信息侧栏加宽、提高高度上限并隐藏滚动条 |
+| 测试 | 上游测试 | 针对音量恢复、加载占位、全屏切换等改动补充/调整测试 |
 
-- **Instagram-Inspired UI:** Enjoy a familiar feed layout, dedicated app folders (profiles), and a media viewer.
-- Home feed with `Recent`, `Rediscover`, and `Random` modes.
-- A dedicated `/reels` route with a video-only queue. Settings can default it to `Recommended`, `Recent`, or `Random`.
-- A top rail that shows `Moments` when capture-date coverage is strong, or `Highlights` when it is not.
-- Library browsing with App Folder search, sorting, and delete actions.
-- App Folder pages with a posts grid and a folder-specific `Reels` tab when videos exist.
-- Shared likes in SQLite for signed-in admin/viewer sessions, plus browser-local favorites in public mode.
-- Photo thumbnails and previews, plus [on-demand streaming for local videos](#video-playback).
-- [Carousel posts](docs/carousel-posts.md) with 2–20 images, animated images, and videos in one swipeable post.
-- Original-media download controls on home feed cards, post detail, and stories, alongside open-original actions.
-- Optional role-based local access with admin, viewer, and public browse modes.
-- Settings split into `General Settings` for Home/Reels defaults, language selection, stories and carousel folder modes, and excluded folders, plus `Scan & Library` for scan and rebuild actions.
-- Phase-aware scan progress for first indexing, derivative migration, and rebuilds.
-- A web app manifest plus production service worker registration.
-- An optional debounced filesystem watcher in development mode, disabled by default.
-- No multi-user accounts, cloud uploads, comments, messaging, or notifications. Local sources need no remote APIs; the optional [Immich integration](docs/immich.md) synchronizes remote metadata and fetches media through its read-only API.
+### 改动范围
 
-## How It Works
+相对初始导入的上游代码，本版本共修改 15 个前端文件，主要集中在：
 
-For local sources, Foldergram maps directly to your filesystem:
+- `client/src/components/ReelDeck.vue`
+- `client/src/components/ReelPlayerCard.vue`
+- `client/src/components/LocalVideoFeedback.vue`
+- `client/src/utils/local-video-provider.ts`
+- `client/src/utils/video-mute.ts`
+- `client/src/views/ReelsView.vue`
+- `client/src/views/HomeView.vue`
+- 以及上述组件对应的测试文件
 
-1. **App Folders:** Any non-hidden folder under `GALLERY_ROOT` that directly contains supported media becomes one indexed App Folder. In reserved carousel mode, a folder also qualifies when its `carousels/` directory has an immediate child containing supported media directly.
-2. **Posts:** Each supported image or video directly inside an App Folder becomes one indexed post. Media in `AppFolder/carousels/Post name/` is grouped into a carousel post in reserved mode.
-3. **Nested folders stay separate:** Nested local folders are not merged into their parent App Folder. If a nested folder directly contains supported media, it becomes its own App Folder with parent folder name in the route (e.g. /folder/parent-nested).
-4. **Root files are ignored:** Files placed directly in `GALLERY_ROOT` are ignored.
-5. **Folder markers:** A regular file named exactly `.nofoldergram` excludes its containing folder and all descendants. A marker directly in `GALLERY_ROOT` is ignored.
+### 未改动的部分
 
-Foldergram uses its SQLite index to list your library and reads originals or generated files when you open media.
+以下内容与上游 1.4.2 保持一致：
 
-### Supported Formats
+- 服务端 API、SQLite 索引与扫描逻辑
+- `data/gallery`、`data/db`、`data/thumbnails`、`data/previews`、`data/hls-cache` 的目录约定
+- 环境变量与 `.env.example` 的配置格式
+- 轮播帖子、App Folder、Library、登录/权限、Immich 只读集成
+- 前端框架与依赖：Vue 3、Vite、Pinia、Vidstack、Vitest
+- AGPL-3.0 许可证与上游版权声明
 
-- **Images:** `.jpg`, `.jpeg`, `.png`, `.webp`, `.gif`, `.avif`
-- **Opt-in preview:** [local still HEIC and HEIF](docs/media-processing.md#experimental-local-heic-and-heif).
-- **Videos:** `.mp4`, `.mov`, `.m4v`, `.webm`, `.mkv`
+## 功能
 
-Animated image files keep animation in the post viewer preview and home feed cards. Folder/profile grids and other thumbnail surfaces remain static. Static AVIF files stay on the normal image pipeline; animated AVIF image sequences generate static WebP thumbnails and animated WebP previews.
+保留上游全部核心能力：
 
-For source installs, video support and animated AVIF image-sequence processing require `ffmpeg` and `ffprobe`. The Docker image installs them inside the container.
+- 本地优先的照片/视频画廊，原文件保持在原目录
+- 多个本地媒体库来源
+- Instagram 风格 Home 信息流、App Folder 主页、Library 浏览
+- 独立 `/reels` 视频流，支持首页浮层打开
+- 轮播帖子、 Stories、收藏与点赞
+- 本地视频按需流式播放
+- 可选只读 Immich 集成
+- admin / viewer / public 访问模式
+- 中文等多语言界面
 
-### Video playback
+本版额外强化：
 
-New local videos use streaming by default. Foldergram plays the original when
-the browser can handle it. Otherwise, it converts short sections as you watch.
-This saves space on MP4 previews, though starting or seeking in a video can take
-longer when it needs conversion.
+- 更顺滑的 Reels 滑动预览与背景切换
+- 相邻视频提前缓冲，减少滑动后的首帧等待
+- 音量设置持久恢复
+- 无加载转圈，封面自然过渡到视频
+- Reels 页面全屏按钮与全屏时的稳定布局
 
-Videos already in your library keep their current playback after an upgrade. To free space,
-open **Settings → Scan & Library → Switch to streaming and remove video
-previews** and review the estimate before you confirm. Immich playback works as
-before. [See how to switch existing videos](docs/media-processing.md#switch-existing-local-videos-to-streaming).
+## 目录与数据
 
-## Installation
+默认数据目录来自 `.env.example`：
 
-### One-click hosting with InstaPods
+```text
+data/
+├── gallery/       # 原始照片和视频
+├── db/            # SQLite 索引库
+├── thumbnails/    # 缩略图和视频海报
+├── previews/      # 预览文件
+└── hls-cache/     # 临时视频分片缓存
+```
 
-Prefer a hosted setup? You can deploy Foldergram directly on InstaPods.
+`GALLERY_ROOT` 只需要读权限；数据库、缩略图、预览和流式缓存目录需要写权限。
 
-[![Deploy on InstaPods](https://instapods.com/deploy-button.svg)](https://app.instapods.com/dashboard/pods/create?app=foldergram&ref=foldergram)
+## 从源码运行
 
-### 🐳 The Easy Way (Docker - Recommended)
+环境要求：
 
-This is the recommended path for most users. It uses the pre-built GitHub Container Registry (GHCR) image.
-
-1. Create a folder for Foldergram and move into it:
+- Node.js 22 LTS 或更高版本
+- pnpm 10（推荐）或 npm
+- 如需视频播放与动画 AVIF 序列处理，需要 `ffmpeg` 和 `ffprobe`
 
 ```bash
-mkdir foldergram
+git clone <your-fork-url>
 cd foldergram
+cp .env.example .env
+pnpm install
+pnpm dev
 ```
 
-2. Download the Compose file:
+开发端口：
+
+- 客户端：`http://localhost:4141`（占用时顺延到 4144）
+- API：`http://localhost:4140`
+- 文档：`http://localhost:4145`
+
+生产构建：
 
 ```bash
-wget -O docker-compose.yml https://raw.githubusercontent.com/foldergram/foldergram/main/docker-compose.yml
+pnpm build
+pnpm start
 ```
 
-3. Create your first gallery folder:
+然后打开 `http://localhost:4141`。
 
-```bash
-mkdir -p data/gallery/example-album
-```
+> 注意：生产模式由 `client/dist` 提供页面。修改前端源码后需要执行 `pnpm build:client` 或 `pnpm build`，并强制刷新浏览器，页面才会显示新代码。
 
-4. Move a few photos or videos into `data/gallery/example-album/` to create your first indexed App Folder.
-5. Start the container:
+## Docker 本地构建
 
-```bash
-docker compose up -d
-```
-
-Container startup runs pending SQLite migrations automatically before the app
-opens the library database.
-
-6. Open `http://localhost:4141`.
-
-In Docker, Foldergram runs in production mode and the app inside the container listens on `4141`. If you need a different host port, change the left side of `4141:4141` in [`docker-compose.yml`](docker-compose.yml).
-
-For the default Docker Compose setup, the container uses the image's built-in
-production defaults plus the mounted `./data/...` volumes. The source-install
-`.env` file is not read inside the container unless you wire that in yourself.
-
-The shipped Compose file uses streaming for new local videos and stores the
-temporary cache in `./data/hls-cache`. It also sets
-`IMAGE_DETAIL_SOURCE: preview` and `DERIVATIVE_MODE: eager`.
-
-If you want lazy derivatives or original-backed image detail pages in Docker,
-edit those values in `docker-compose.yml` before starting the container.
-
-If you want Docker to skip unwanted source folders from the first scan, add
-`GALLERY_EXCLUDED_FOLDERS` under the Compose `environment:` block. For example:
-
-```yaml
-GALLERY_EXCLUDED_FOLDERS: "@eaDir,thumbnails,Archive/cache"
-```
-
-For an optional read-only public demo in Docker, add `PUBLIC_DEMO_MODE: "1"`
-under the Compose `environment:` block. If the browser-visible origin differs
-from the upstream Node host, also set `CSRF_TRUSTED_ORIGINS` to that public
-origin.
-
-### If You Already Cloned This Repository
-
-The repository includes:
-
-- [`docker-compose.yml`](docker-compose.yml) for the GHCR image
-- [`docker-compose.local.yml`](docker-compose.local.yml) as a local-build override
-
-To build locally from source instead of pulling from GHCR, run:
+本修改版没有发布独立镜像，可使用仓库内的 Compose 文件本地构建：
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build
 ```
 
-This command uses the same runtime settings and volumes, but builds the image locally from the repository `Dockerfile`.
-
-### Run from Source
-
-> **Note:** This repository is set up as a workspace. **`pnpm` is preferred** for the best development experience, but standard `npm` is also supported if you prefer the default Node toolchain.
-
-Requirements:
-
-- Node.js 22.23.4 or a newer patched Node.js 22 release
-- `npm` or `pnpm`
-- `ffmpeg` and `ffprobe` if you want video support or animated AVIF image-sequence processing outside Docker
-
-1. Clone the repository:
+默认端口为 `4141`。如果要使用上游官方镜像，请改用：
 
 ```bash
-git clone --branch main https://github.com/foldergram/foldergram.git
-cd foldergram
+docker compose up -d
 ```
 
-2. Create your local env file:
+## 测试
 
 ```bash
-cp .env.example .env
+pnpm test
 ```
 
-3. Install dependencies:
+也可以只跑客户端测试：
 
 ```bash
-pnpm install
-# or
-npm install
+pnpm test:client
 ```
 
-4. Start the development workspace:
+## 版本说明
 
-```bash
-pnpm dev
-# or
-npm run dev
-```
+- **1.1**：当前版本。基于上游 1.4.2，完成 Reels 播放体验、音量恢复、全屏控制与首页侧栏等修改。
+- **上游 1.4.2**：本项目的代码基线，未包含本修改版的 Reels 定制。
 
-Server startup applies pending SQLite migrations automatically. Use `pnpm migrate`
-to apply them without starting the app.
+## 致谢与许可
 
-For existing installations, follow the [upgrade instructions](docs/installation.md#upgrading-an-existing-installation) to preserve your data and review any Carousel folder migration choice.
+本项目基于 [foldergram/foldergram](https://github.com/foldergram/foldergram) 修改，感谢上游作者与贡献者。
 
-Development ports:
-
-- Client: prefers `http://localhost:4141` and automatically uses the next free port up to `4144`
-- API: `http://localhost:4140`
-- Docs: `http://localhost:4145`
-
-The Vite client stays within the reserved `4141-4144` range in development, so it can move off `4141` without colliding with the API or docs ports.
-
-If you only want part of the workspace, use:
-
-- `pnpm dev:server`
-- `pnpm dev:client`
-- `pnpm dev:docs`
-
-For a production build from source:
-
-```bash
-pnpm build
-pnpm start
-# or
-npm run build
-npm start
-```
-
-Then open `http://localhost:4141`.
-
-## Configuration
-
-Default paths come from [`.env.example`](.env.example):
-
-```text
-data/
-  ├─ gallery/       # Original source media
-  ├─ db/
-  │   └─ gallery.sqlite
-  ├─ thumbnails/    # Thumbnails and video posters
-  ├─ previews/      # Saved previews
-  └─ hls-cache/     # Temporary video segments
-```
-
-`GALLERY_ROOT` only needs read access. Foldergram needs write access to
-`DB_DIR`, `THUMBNAILS_DIR`, `PREVIEWS_DIR`, and the streaming cache. `<DATA_ROOT>/scan-errors` is created on
-demand and must be writable when skip mode produces scan reports.
-
-| Variable                      | Default             | Description                                                               |
-| ----------------------------- | ------------------- | ------------------------------------------------------------------------- |
-| `NODE_ENV`                    | `development`       | Runtime mode.                                                             |
-| `SERVER_PORT`                 | `4141`              | Production Express port.                                                  |
-| `DEV_SERVER_PORT`             | `4140`              | Express server port during `pnpm dev`.                                    |
-| `DEV_CLIENT_PORT`             | `4141`              | Base Vite client port during `pnpm dev`. The client may use up to `4144`. |
-| `DATA_ROOT`                   | `./data`            | Root directory for app-managed storage.                                   |
-| `GALLERY_ROOT`                | `./data/gallery`    | Root directory scanned for App Folders.                                   |
-| `GALLERY_EXCLUDED_FOLDERS`    | empty               | Comma-separated folder exclusion rules such as `@eaDir,Archive/cache`.    |
-| `DB_DIR`                      | `./data/db`         | SQLite database directory. Startup migrations target `<DB_DIR>/gallery.sqlite`. |
-| `THUMBNAILS_DIR`              | `./data/thumbnails` | Generated thumbnail output directory.                                     |
-| `PREVIEWS_DIR`                | `./data/previews`   | Generated preview output directory.                                       |
-| `VIDEO_DELIVERY_MODE`         | `streaming`         | Use `previews` to keep saving MP4 previews when new local videos need them. |
-| `HLS_CACHE_DIR`               | `<DATA_ROOT>/hls-cache` | Temporary video segments. See the [video playback settings](docs/configuration.md#video-playback). |
-| `IMAGE_DETAIL_SOURCE`         | `preview`           | For image detail pages, use generated previews or stream originals.       |
-| `DERIVATIVE_MODE`             | `eager`             | Generate derivatives during scans or lazily on first request.             |
-| `LOG_VERBOSE`                 | `0`                 | Truthy values are `1`, `true`, `yes`, and `on`.                           |
-| `SCAN_MEDIA_ERROR_MODE`       | `skip`              | Use `skip` to report supported-media failures and continue, or `fail`.    |
-| `GALLERY_WATCH_ENABLED`       | `false`             | Opt in to automatic gallery scans in development after a manual scan or rebuild. Production never watches. |
-| `SCAN_DISCOVERY_CONCURRENCY`  | `4`                 | Folder discovery concurrency.                                             |
-| `SCAN_DERIVATIVE_CONCURRENCY` | `4`                 | Derivative generation concurrency.                                        |
-| `INITIAL_ADMIN_PASSWORD`     | empty               | Optional first-time admin password; never replaces a saved password.     |
-| `INITIAL_ADMIN_PASSWORD_FILE` | empty               | Optional path to a Docker secret containing the initial admin password.  |
-| `PUBLIC_DEMO_MODE`            | `0`                 | Blocks library changes in public demos and allows video playback.        |
-| `CSRF_TRUSTED_ORIGINS`        | empty               | Comma-separated extra browser origins allowed for mutating API requests.  |
-
-`DATA_ROOT` is the base path for the app's local storage layout. If you set
-only `DATA_ROOT`, Foldergram will default the other storage paths to
-`<DATA_ROOT>/gallery`, `<DATA_ROOT>/db`, `<DATA_ROOT>/thumbnails`,
-`<DATA_ROOT>/previews`, and `<DATA_ROOT>/hls-cache`. Override individual paths
-if you use a different layout.
-Per-run full scan error reports are written under `<DATA_ROOT>/scan-errors/`
-when a scan records supported-media failures.
-
-Docker uses the fixed internal container port `4141`, and other production
-runtimes continue to use `SERVER_PORT`, which defaults to `4141` in the Docker
-image.
-
-For the default Docker Compose setup, runtime variables are defined in
-[`docker-compose.yml`](docker-compose.yml). The source-install `.env` file is
-not read directly by the container.
-
-To protect a new Docker or managed-hosting installation before HTTP startup, set `INITIAL_ADMIN_PASSWORD` in the container environment, or use `INITIAL_ADMIN_PASSWORD_FILE` with a mounted Docker secret. Never set both. The password is hashed and stored in SQLite; subsequent restarts do not overwrite a password changed in Settings. Empty or absent values preserve passwordless installs, while invalid configured values stop startup. Disabling protection in Settings is blocked while either initial-password option remains configured. Remove it and restart before deliberately disabling protection. See [Configuration](docs/configuration.md#access-protection-configuration) for a complete Docker Compose named-secret example and [Security](docs/security.md#password-protection) for details.
-
-### Excluded Folders
-
-- Place an empty `.nofoldergram` file inside a folder to exclude that folder and its entire subtree, including stories and carousel posts. The filename is fixed and contents are ignored.
-- Use `GALLERY_EXCLUDED_FOLDERS` to skip unwanted source folders during discovery and rescans.
-- Rules without a slash match a folder name anywhere in the gallery tree, such as `@eaDir` or `thumbnails`.
-- Rules with a slash match one exact relative folder path beneath `GALLERY_ROOT`, such as `Archive/cache`.
-- The Settings sidebar separates app-wide preferences into `General Settings`. That section includes the instant language selector plus saved app-language default, stories and carousel folder modes, Home/Reels defaults, and the excluded-folder editor.
-- `General Settings` can add or remove custom exclusion rules at runtime. Env-backed rules stay read-only there and still require a restart to change.
-- After changing excluded folders, stories mode, or carousel mode in `General Settings`, follow the action shown in `Scan & Library` so indexed folders and posts are classified correctly. Run a full scan normally; use the index rebuild when the gallery location requires one.
-
-For example, `Archive` and everything below it are excluded, while `Trips` is indexed:
-
-```text
-gallery/
-  Trips/
-    photo.jpg
-  Archive/
-    .nofoldergram
-    old-photo.jpg
-    Nested/
-      another-photo.jpg
-```
-
-Adding or removing a marker triggers a debounced full scan in development mode.
-In Docker and other production deployments, run a scan from `Settings -> Scan & Library`
-after changing a marker. Exclusion soft-deletes existing index records; removing
-the marker and scanning again restores them. Originals remain untouched, and
-derivatives follow the usual retention and cleanup rules.
-
-### Detail Media and Derivative Timing
-
-- `IMAGE_DETAIL_SOURCE=preview` keeps image detail pages on generated previews.
-- `IMAGE_DETAIL_SOURCE=original` makes image detail pages stream `/api/originals/:id`.
-- `DERIVATIVE_MODE=eager` generates thumbnails and any required previews during scans.
-- `DERIVATIVE_MODE=lazy` generates those files when first requested and saves them for later.
-- `SCAN_MEDIA_ERROR_MODE=skip` reports supported image and video processing failures, skips those files, and lets the scan finish as `completed_with_errors`.
-- Directory read failures below a source root also preserve the skipped subtree's index and let readable sibling folders finish indexing and generating derivatives. Source-root read failures still stop the scan.
-- `SCAN_MEDIA_ERROR_MODE=fail` preserves fail-fast behavior for those same scan-time media errors.
-- When a scan records skipped media failures, Foldergram stores a short sample in SQLite, writes the full per-run report under `<DATA_ROOT>/scan-errors/`, and shows that report path in the admin Settings view.
-
-**Scan for changes** checks for new, changed, and missing files. **Scan and
-repair derivatives** also checks thumbnails and previews for unchanged files.
-To free space by removing video previews, use the separate [streaming
-cleanup](docs/media-processing.md#switch-existing-local-videos-to-streaming).
-**Regenerate Thumbnails** rebuilds thumbnails and video posters.
-
-### Access Protection
-
-Access protection is configured from the Settings page, not from `.env`.
-
-The current implementation supports:
-
-- `admin` sessions with full access
-- `viewer` sessions with shared likes but no Settings, Trash, scans, rebuilds, or delete actions
-- `anonymous` public sessions with browse-only access and browser-local favorites
-- `viewer_access_mode=off` for admin-only access
-- `viewer_access_mode=password` for a separate viewer password
-- `viewer_access_mode=public` for anonymous browsing plus admin unlock from `More`
-
-Foldergram stores one-way password hashes plus signed session metadata in SQLite. In public mode, anyone who can reach the app can browse immediately, favorites stay in the current browser only, and admins can elevate back into full access from `More` with the admin password.
-
-### Public Demo Deployments
-
-To run Foldergram as a public read-only demo, set the following in `.env`:
-
-```env
-NODE_ENV=production
-PUBLIC_DEMO_MODE=1
-CSRF_TRUSTED_ORIGINS=https://demo.foldergram.app
-```
-
-In demo mode, people can browse and stream videos without changing the library.
-Set `CSRF_TRUSTED_ORIGINS` if the public URL differs from the origin Foldergram
-sees, such as when you use a reverse proxy.
-
-## Tech Stack
-
-**Backend**
-
-- Node.js 22 + Express 5 + TypeScript
-- SQLite via `node:sqlite`
-- Sharp for image derivatives
-- FFmpeg and FFprobe for video processing
-- Chokidar for the development watcher
-- Zod for runtime validation
-
-**Frontend**
-
-- Vue 3
-- Vite
-- Vue I18n
-- Vue Router 4
-- Pinia
-- UnoCSS
-
-**Workspace**
-
-- `pnpm` monorepo
-
-## Localization
-
-Client translations live under `client/src/locales/`.
-
-- `en.json` is the canonical source locale and the first place new UI copy should be added.
-- `es.json`, `zh.json`, and `de.json` are the shipped Spanish, Chinese, and German translations for the client.
-- `client/src/locales/index.ts` wires locale resolution and the Vue I18n runtime.
-- `pnpm --filter @foldergram/client test` includes a locale validation test that checks locale keys against `en.json`.
-
-## Scripts
-
-| Command | Description |
-| --- | --- |
-| `pnpm dev` | Start the API, client, and docs development servers. |
-| `pnpm dev:server` | Start only the API development server. |
-| `pnpm dev:client` | Start only the Vite client development server. |
-| `pnpm dev:docs` | Start only the VitePress docs development server. |
-| `pnpm build` | Build the server and client for production. |
-| `pnpm build:server` | Build only the server. |
-| `pnpm build:client` | Type-check and build only the client. |
-| `pnpm build:docs` | Build the documentation site. |
-| `pnpm migrate` | Apply pending SQLite migrations without starting the app. |
-| `pnpm start` | Start the production server and serve the built client. |
-| `pnpm test` | Run the server and client unit and integration tests. |
-| `pnpm test:server` | Run only the server tests. |
-| `pnpm test:client` | Run only the client tests. |
-| `pnpm test:browser` | Run the Chromium browser regression tests. |
-| `pnpm rescan` | Scan the configured gallery and update its index. |
-
-## Contributing
-
-Contributions are welcome! You can help by reporting bugs, suggesting improvements, improving documentation and translations, or submitting pull requests for fixes, tests, and UI polish.
-
-Start contribution branches from the latest `develop` and target `develop` in your pull request. The default branch, `main`, documents stable releases.
-
-For major features or changes to core behavior such as scanning, indexing, access, or storage, please open an issue or discussion first so we can agree on the approach before you invest time in an implementation.
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, project guidelines, and tips for preparing a pull request.
-
-## Community
-
-Join our [Discord server](https://discord.gg/XPMu6b2NjB) to ask questions, share ideas, and connect with other Foldergram users. You can also use [GitHub Discussions](https://github.com/foldergram/foldergram/discussions) for feature discussions and longer conversations, or [GitHub Issues](https://github.com/foldergram/foldergram/issues) to report bugs.
-
-## Support Foldergram
-
-If you enjoy using Foldergram, consider [supporting its development on Patreon](https://www.patreon.com/sajjadalis). Your support helps me dedicate more time to maintenance, improvements, and new features.
-
-Thank you to everyone who supports, contributes to, and shares Foldergram.
-
----
-
-Hosting sponsored by [Simafri](https://www.simafri.com/en/managed-vps/) (managed VPS)
+本项目沿用上游的 [AGPL-3.0 许可证](LICENSE)。修改版保留上游版权与许可证声明；任何分发或公开部署都应遵守 AGPL-3.0。
