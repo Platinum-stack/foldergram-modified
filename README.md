@@ -22,6 +22,14 @@
 
 本修改版完整保留了上游的架构、数据格式和运行方式，主要改动集中在前端 Reels 页面与本地视频播放体验。
 
+## 界面预览
+
+以下截图已对视频画面和作者文字做模糊处理，仅展示页面布局与交互结构。
+
+| Reels 视频页 | 全屏状态（收起左侧栏） |
+| --- | --- |
+| ![Reels 视频页](docs/media/01-reels.png) | ![全屏状态，收起左侧栏](docs/media/02-reels-fullscreen-collapsed.png) |
+
 ## 与上游 Foldergram 的区别
 
 | 模块 | 上游 Foldergram 1.4.2 | 本修改版 1.1 |
