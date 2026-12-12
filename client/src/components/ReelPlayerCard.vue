@@ -116,24 +116,43 @@
             <slot name="mobile-action-rail" />
           </div>
 
-          <VolumeControl>
+          <div class="reel-player-card__control-group">
+            <VolumeControl>
+              <button
+                class="reel-player-card__sound-button"
+                type="button"
+                :aria-label="appStore.videoMuted ? t('media.enableSound') : t('media.muteSound')"
+                @click.stop="toggleSound"
+              >
+                <span
+                  class="reel-player-card__sound-icon"
+                  :class="
+                    appStore.videoMuted
+                      ? 'i-fluent-speaker-mute-16-regular'
+                      : 'i-fluent-speaker-2-16-regular'
+                  "
+                  aria-hidden="true"
+                />
+              </button>
+            </VolumeControl>
+
             <button
-              class="reel-player-card__sound-button"
+              class="reel-player-card__fullscreen-button"
               type="button"
-              :aria-label="appStore.videoMuted ? t('media.enableSound') : t('media.muteSound')"
-              @click.stop="toggleSound"
+              :aria-label="t('post.viewer.toggleFullscreen')"
+              @click.stop="toggleFullscreen"
             >
               <span
-                class="reel-player-card__sound-icon"
+                class="reel-player-card__fullscreen-icon"
                 :class="
-                  appStore.videoMuted
-                    ? 'i-fluent-speaker-mute-16-regular'
-                    : 'i-fluent-speaker-2-16-regular'
+                  isFullscreen
+                    ? 'i-fluent-full-screen-minimize-16-regular'
+                    : 'i-fluent-full-screen-maximize-16-regular'
                 "
                 aria-hidden="true"
               />
             </button>
-          </VolumeControl>
+          </div>
         </div>
       </div>
     </div>
@@ -195,6 +214,7 @@ const streaming = useLocalVideoPlayback(() => props.item.videoPlaybackUrl, {
 });
 useNativeVideoMuteSync(playerElement, () => appStore.videoMuted, (muted) => appStore.setVideoMuted(muted));
 const isPaused = ref(false);
+const isFullscreen = ref(false);
 let userPaused = false;
 const isUsingOriginalFallback = ref(false);
 // Mounted players are bounded to the active panel ±2, so every local Reel may
@@ -400,6 +420,19 @@ async function toggleSound() {
   }
 }
 
+function syncFullscreenState() {
+  isFullscreen.value = document.fullscreenElement === document.documentElement;
+}
+
+function toggleFullscreen() {
+  if (document.fullscreenElement) {
+    void document.exitFullscreen().catch(() => {});
+    return;
+  }
+
+  void document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+}
+
 async function handleSurfaceClick(event?: MouseEvent) {
   if (event && isInteractiveTarget(event.target)) {
     return;
@@ -506,6 +539,8 @@ watch(
 );
 
 onMounted(() => {
+  document.addEventListener('fullscreenchange', syncFullscreenState);
+  syncFullscreenState();
   void syncPlayback();
   if (props.active) {
     scheduleAutoplayRetry();
@@ -513,6 +548,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  document.removeEventListener('fullscreenchange', syncFullscreenState);
   clearAutoplayRetry();
   removePlayerEventListeners?.();
   removePlayerEventListeners = null;
@@ -627,6 +663,12 @@ onBeforeUnmount(() => {
   justify-content: flex-end;
 }
 
+.reel-player-card__control-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .reel-player-card__mobile-actions {
   display: none;
 }
@@ -687,7 +729,8 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 
-.reel-player-card__sound-button {
+.reel-player-card__sound-button,
+.reel-player-card__fullscreen-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -706,14 +749,16 @@ onBeforeUnmount(() => {
     transform 0.15s ease;
 }
 
-.reel-player-card__sound-button:hover {
+.reel-player-card__sound-button:hover,
+.reel-player-card__fullscreen-button:hover {
   color: #fff;
   background: rgba(230, 233, 239, 0.3);
   opacity: 0.9;
   transform: translateY(-1px);
 }
 
-.reel-player-card__sound-icon {
+.reel-player-card__sound-icon,
+.reel-player-card__fullscreen-icon {
   width: 1rem;
   height: 1rem;
 }
@@ -733,7 +778,7 @@ onBeforeUnmount(() => {
 
   .reel-player-card__overlay {
     display: block;
-    padding: 0 4.85rem 1rem 1rem;
+    padding: 0 5.6rem 1rem 1rem;
   }
 
   .reel-player-card__pause-indicator {
@@ -764,7 +809,8 @@ onBeforeUnmount(() => {
     height: 2.15rem;
   }
 
-  .reel-player-card__sound-button {
+  .reel-player-card__sound-button,
+  .reel-player-card__fullscreen-button {
     width: 1.9rem;
     height: 1.9rem;
   }

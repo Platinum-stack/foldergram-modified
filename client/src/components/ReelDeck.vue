@@ -128,6 +128,8 @@ let navigationLock = false;
 let navigationFallbackTimer = 0;
 let navigationSettleTimer = 0;
 let wheelDeltaAccumulator = 0;
+let fullscreenFreezeTimer = 0;
+let fullscreenSuppressed = false;
 
 const WHEEL_NAVIGATION_THRESHOLD = 28;
 const NAVIGATION_SETTLE_DELAY_MS = 120;
@@ -146,6 +148,10 @@ function setPanelRef(id: number) {
 
 function updateActiveReel() {
   scrollFrame = 0;
+
+  if (fullscreenSuppressed) {
+    return;
+  }
 
   const scroller = scrollerElement.value;
   if (!scroller || props.items.length === 0 || awaitingActiveItem.value) {
@@ -321,6 +327,65 @@ function cancelScrollAnimation() {
     scroller.style.scrollSnapType = '';
     scroller.style.scrollBehavior = '';
   }
+}
+
+function realignToActiveReel() {
+  const scroller = scrollerElement.value;
+  if (!scroller) return;
+
+  const activeItem = props.items.find((item) => item.id === props.activeReelId);
+  const panel = activeItem ? panelElements.get(activeItem.id) : null;
+  if (!panel) return;
+
+  const topInset = parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0;
+  const target = panel.offsetTop - topInset;
+  if (Math.abs(scroller.scrollTop - target) < 1) return;
+
+  scroller.scrollTo({ top: target, behavior: 'instant' });
+}
+
+function restoreFullscreenDeck() {
+  window.clearTimeout(fullscreenFreezeTimer);
+  fullscreenFreezeTimer = 0;
+  window.removeEventListener('resize', handleFullscreenResize);
+
+  const scroller = scrollerElement.value;
+  if (scroller) {
+    scroller.style.scrollSnapType = '';
+    scroller.style.scrollBehavior = '';
+  }
+
+  fullscreenSuppressed = false;
+  scheduleActiveUpdate();
+}
+
+function holdDeckDuringFullscreen() {
+  const scroller = scrollerElement.value;
+  if (!scroller) return;
+
+  // Fullscreen changes every panel's height. Mandatory snap would otherwise
+  // animate the deck to a new snap point, which reads as the page bouncing.
+  fullscreenSuppressed = true;
+  cancelScrollAnimation();
+  scroller.style.scrollSnapType = 'none';
+  scroller.style.scrollBehavior = 'auto';
+  realignToActiveReel();
+
+  window.removeEventListener('resize', handleFullscreenResize);
+  window.addEventListener('resize', handleFullscreenResize);
+
+  window.clearTimeout(fullscreenFreezeTimer);
+  fullscreenFreezeTimer = window.setTimeout(restoreFullscreenDeck, 160);
+}
+
+function handleFullscreenResize() {
+  realignToActiveReel();
+  window.clearTimeout(fullscreenFreezeTimer);
+  fullscreenFreezeTimer = window.setTimeout(restoreFullscreenDeck, 160);
+}
+
+function handleFullscreenChange() {
+  holdDeckDuringFullscreen();
 }
 
 function scrollToIndex(index: number, behavior: ScrollBehavior = 'smooth') {
@@ -517,6 +582,7 @@ onMounted(async () => {
   }
 
   window.addEventListener('keydown', handleKeydown);
+  document.addEventListener('fullscreenchange', handleFullscreenChange);
   if (props.activeReelId !== null) {
     scrollToReel(props.activeReelId);
   } else {
@@ -539,6 +605,9 @@ onBeforeUnmount(() => {
   resizeObserver?.disconnect();
   resizeObserver = null;
   window.removeEventListener('keydown', handleKeydown);
+  document.removeEventListener('fullscreenchange', handleFullscreenChange);
+  window.removeEventListener('resize', handleFullscreenResize);
+  window.clearTimeout(fullscreenFreezeTimer);
 });
 
 defineExpose({

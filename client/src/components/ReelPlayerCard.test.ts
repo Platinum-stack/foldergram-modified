@@ -1,4 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils';
+import { nextTick } from 'vue';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import type { MediaStorage } from 'vidstack';
@@ -300,6 +301,53 @@ describe('ReelPlayerCard', () => {
     expect(secondPlayer.muted).toBe(false);
     expect(nextWrapper.get('.reel-player-card__sound-button').attributes('aria-label')).toBe('Mute sound');
     nextWrapper.unmount();
+  });
+
+  it('toggles page fullscreen from the reel controls without toggling playback', async () => {
+    const requestFullscreen = vi.fn().mockResolvedValue(undefined);
+    const exitFullscreen = vi.fn().mockResolvedValue(undefined);
+    let fullscreenElement: Element | null = null;
+
+    Object.defineProperty(document.documentElement, 'requestFullscreen', { configurable: true, value: requestFullscreen });
+    Object.defineProperty(document, 'exitFullscreen', { configurable: true, value: exitFullscreen });
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => fullscreenElement });
+
+    try {
+      const wrapper = mount(ReelPlayerCard, {
+        props: {
+          item: createFeedItem(34),
+          folder: createFolder(),
+          active: true
+        },
+        global: {
+          stubs: globalStubs
+        }
+      });
+
+      await flushPromises();
+
+      const player = getPlayerElement(wrapper);
+      const pauseCallsBefore = player.pauseCallCount;
+      const button = wrapper.get('.reel-player-card__fullscreen-button');
+      expect(button.find('.i-fluent-full-screen-maximize-16-regular').exists()).toBe(true);
+
+      await button.trigger('click');
+      expect(requestFullscreen).toHaveBeenCalledTimes(1);
+      expect(player.pauseCallCount).toBe(pauseCallsBefore);
+
+      fullscreenElement = document.documentElement;
+      document.dispatchEvent(new Event('fullscreenchange'));
+      await nextTick();
+      expect(wrapper.find('.i-fluent-full-screen-minimize-16-regular').exists()).toBe(true);
+
+      await wrapper.get('.reel-player-card__fullscreen-button').trigger('click');
+      expect(exitFullscreen).toHaveBeenCalledTimes(1);
+      wrapper.unmount();
+    } finally {
+      delete (document as unknown as Record<string, unknown>).fullscreenElement;
+      delete (document as unknown as Record<string, unknown>).exitFullscreen;
+      delete (document.documentElement as unknown as Record<string, unknown>).requestFullscreen;
+    }
   });
 
   it('keeps preloaded reels muted on activation and after a reload', async () => {
