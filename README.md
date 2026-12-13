@@ -92,6 +92,22 @@
 - 无加载转圈，封面自然过渡到视频
 - Reels 页面全屏按钮与全屏时的稳定布局
 
+## Windows 桌面端（Tauri 2 + WebView2）
+
+本项目提供 Windows x64 桌面版。桌面端用 Tauri 2 + WebView2 做窗口外壳，内部启动自带的 Node 运行时、完整服务端与前端页面，**不需要另行安装 Node.js、pnpm 或 ffmpeg**，启动后就是本机的一个独立应用窗口。
+
+下载地址（Gitee Release）：
+
+- [完整离线版（推荐，约 334 MB，内嵌 WebView2 运行时）](https://gitee.com/Platinum-stack/foldergram/releases/download/v1.1.0-desktop/Foldergram-Desktop-1.1.0-x64-webview-offline-setup.exe)
+- [轻量版（约 48 MB，安装时需联网下载 WebView2 运行时）](https://gitee.com/Platinum-stack/foldergram/releases/download/v1.1.0-desktop/Foldergram-Desktop-1.1.0-x64-download-bootstrapper-setup.exe)
+
+安装说明：
+
+1. 普通用户建议下载“完整离线版”，室友电脑或没有 WebView2 的环境也能直接安装。
+2. 安装包未签名，Windows SmartScreen 可能提示“未知发布者”，点击「更多信息」→「仍要运行」即可。
+3. 桌面端会读取安装目录内的 `.env`。默认路径仍指向本机 D 盘，换电脑后请按自己的相册与数据目录修改 `DATA_ROOT`、`GALLERY_ROOT` 等配置。
+4. 桌面端源码位于仓库 [`desktop/`](desktop/) 目录；构建与资源准备见 [`docs/desktop.md`](docs/desktop.md)。
+
 ## 目录与数据
 
 默认数据目录来自 `.env.example`：
