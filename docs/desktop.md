@@ -14,12 +14,17 @@
 
 ## 下载版本
 
-| 版本 | 大小 | WebView2 | 适用场景 |
-| --- | --- | --- | --- |
-| 完整离线版 | 约 334 MB | 已内嵌 | 推荐；无 WebView2 或无网络环境 |
-| 轻量版 | 约 48 MB | 安装时下载 | 网络正常、系统已装或可联网安装 WebView2 |
+只发布轻量版：
 
-两个版本都内置 Node.js、服务端依赖和前端构建产物。
+- [Foldergram Desktop 1.1.0 Windows x64 轻量版](https://gitee.com/Platinum-stack/foldergram/releases/download/v1.1.0-desktop/Foldergram-Desktop-1.1.0-x64-download-bootstrapper-setup.exe)
+
+轻量版安装包约 **48 MB**，内置 Node.js、服务端依赖和前端构建产物。
+
+WebView2 运行时不内嵌：
+
+- 已安装 WebView2 且版本足够时，安装过程只做版本检查；
+- 未安装或版本过低时，安装程序会联网下载 WebView2 引导程序并安装运行时；
+- 因此安装过程需要保持联网。
 
 ## 安装
 
@@ -60,8 +65,18 @@
 
 3. 用 `pnpm --filter ./server deploy --prod --legacy` 生成服务端生产依赖，并将 Node 运行时、完整服务端、`client/dist` 与 `.env` 放入桌面资源目录。
 4. 在 `desktop/src-tauri` 下执行 `pnpm tauri build`。
-5. WebView2 安装模式由 `tauri.conf.json` 的 `bundle.windows.webviewInstallMode` 控制：
-   - `offlineInstaller`：完整离线版
-   - `downloadBootstrapper`：轻量版
+5. WebView2 安装模式由 `tauri.conf.json` 的 `bundle.windows.webviewInstallMode` 控制；本仓库轻量版使用：
+
+   ```json
+   {
+     "bundle": {
+       "windows": {
+         "webviewInstallMode": {
+           "type": "downloadBootstrapper"
+         }
+       }
+     }
+   }
+   ```
 
 > 注意：`.cargo/config.toml` 和 `.npmrc` 中的镜像、工具链路径按本机环境调整；不要把这些本机绝对路径视为通用配置。

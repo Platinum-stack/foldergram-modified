@@ -2,10 +2,11 @@
 
 # Foldergram 修改版 v1.1
 
-**基于开源项目 [Foldergram](https://github.com/foldergram/foldergram) 1.4.2 的本地修改版，重点强化 Reels 短视频浏览体验。**
+**基于开源项目 [Foldergram](https://github.com/foldergram/foldergram) 1.4.2 的本地修改版，重点强化 Reels 短视频浏览体验，并提供 Windows 桌面端。**
 
 [![版本](https://img.shields.io/badge/fork-v1.1-4fc08d?style=flat-square)](README.md)
 [![上游版本](https://img.shields.io/badge/upstream-v1.4.2-blue?style=flat-square)](https://github.com/foldergram/foldergram)
+[![桌面端](https://img.shields.io/badge/Windows-desktop-blue?style=flat-square)](docs/desktop.md)
 [![Node.js](https://img.shields.io/badge/Node.js-22%20LTS-green?style=flat-square)](https://nodejs.org/)
 [![Vue](https://img.shields.io/badge/Vue.js-3-4fc08d?style=flat-square)](https://vuejs.org/)
 [![License](https://img.shields.io/badge/License-AGPL_v3-blue.svg?style=flat-square)](LICENSE)
@@ -16,11 +17,28 @@
 
 ## 这是什么
 
-本项目是从开源项目 [foldergram/foldergram](https://github.com/foldergram/foldergram) 修改而来的个人使用版本，称为 **Foldergram 修改版 1.1**。
+本项目是从 [foldergram/foldergram](https://github.com/foldergram/foldergram) 修改而来的个人使用版本，称为 **Foldergram 修改版 1.1**。
 
 上游 Foldergram 是一个本地优先、自托管的照片/视频画廊：把本地文件夹映射成 Instagram 风格的 App Folder 主页，提供 Home 信息流、Reels 视频流、Library 浏览、轮播帖子、只读 Immich 集成等功能。上游代码基线为 **v1.4.2**，许可证为 **AGPL-3.0**。
 
-本修改版完整保留了上游的架构、数据格式和运行方式，主要改动集中在前端 Reels 页面与本地视频播放体验。
+本修改版完整保留了上游的架构、数据格式和运行方式，主要改动集中在前端 Reels 页面与本地视频播放体验，并额外提供 Windows 桌面端外壳。
+
+## Windows 桌面端
+
+桌面端使用 **Tauri 2 + WebView2**，内部启动自带的 Node.js 运行时、完整服务端与前端页面，不需要另行安装 Node.js、pnpm 或 ffmpeg。
+
+**下载地址（Gitee Release）：**
+
+- [Foldergram Desktop 1.1.0 Windows x64 轻量版](https://gitee.com/Platinum-stack/foldergram/releases/download/v1.1.0-desktop/Foldergram-Desktop-1.1.0-x64-download-bootstrapper-setup.exe)
+
+轻量版约 **48 MB**。安装时如果电脑已安装 WebView2 运行时，只会做版本检查；如果没有安装或版本过低，安装程序会联网下载 WebView2 引导程序并安装运行时。因此安装过程需要保持联网。
+
+安装说明：
+
+1. 运行 `-setup.exe`，默认仅为当前用户安装，不需要管理员权限。
+2. 安装包未签名，Windows SmartScreen 提示时选择「更多信息」→「仍要运行」。
+3. 桌面端读取安装目录内的 `.env`。换电脑后请按实际情况修改 `DATA_ROOT`、`GALLERY_ROOT` 等路径。
+4. 桌面外壳源码位于 [`desktop/`](desktop/)，构建与配置说明见 [`docs/desktop.md`](docs/desktop.md)。
 
 ## 界面预览
 
@@ -44,6 +62,7 @@
 | 音量控件 | 直接使用静音按钮 | Home 信息流改用 `VolumeControl`，可调音量而不只是静音 |
 | 横屏 Reels 操作栏 | 固定配色 | 横屏桌面操作栏改为跟随主题文字色，并保留阴影保证可读性 |
 | 信息侧栏 | 较窄、滚动条可见 | Reels 信息侧栏加宽、提高高度上限并隐藏滚动条 |
+| 桌面端 | 无 | Tauri 2 + WebView2 Windows 轻量版，内置 Node 与服务端 |
 | 测试 | 上游测试 | 针对音量恢复、加载占位、全屏切换等改动补充/调整测试 |
 
 ### 改动范围
@@ -78,7 +97,7 @@
 - 多个本地媒体库来源
 - Instagram 风格 Home 信息流、App Folder 主页、Library 浏览
 - 独立 `/reels` 视频流，支持首页浮层打开
-- 轮播帖子、 Stories、收藏与点赞
+- 轮播帖子、Stories、收藏与点赞
 - 本地视频按需流式播放
 - 可选只读 Immich 集成
 - admin / viewer / public 访问模式
@@ -91,22 +110,7 @@
 - 音量设置持久恢复
 - 无加载转圈，封面自然过渡到视频
 - Reels 页面全屏按钮与全屏时的稳定布局
-
-## Windows 桌面端（Tauri 2 + WebView2）
-
-本项目提供 Windows x64 桌面版。桌面端用 Tauri 2 + WebView2 做窗口外壳，内部启动自带的 Node 运行时、完整服务端与前端页面，**不需要另行安装 Node.js、pnpm 或 ffmpeg**，启动后就是本机的一个独立应用窗口。
-
-下载地址（Gitee Release）：
-
-- [完整离线版（推荐，约 334 MB，内嵌 WebView2 运行时）](https://gitee.com/Platinum-stack/foldergram/releases/download/v1.1.0-desktop/Foldergram-Desktop-1.1.0-x64-webview-offline-setup.exe)
-- [轻量版（约 48 MB，安装时需联网下载 WebView2 运行时）](https://gitee.com/Platinum-stack/foldergram/releases/download/v1.1.0-desktop/Foldergram-Desktop-1.1.0-x64-download-bootstrapper-setup.exe)
-
-安装说明：
-
-1. 普通用户建议下载“完整离线版”，室友电脑或没有 WebView2 的环境也能直接安装。
-2. 安装包未签名，Windows SmartScreen 可能提示“未知发布者”，点击「更多信息」→「仍要运行」即可。
-3. 桌面端会读取安装目录内的 `.env`。默认路径仍指向本机 D 盘，换电脑后请按自己的相册与数据目录修改 `DATA_ROOT`、`GALLERY_ROOT` 等配置。
-4. 桌面端源码位于仓库 [`desktop/`](desktop/) 目录；构建与资源准备见 [`docs/desktop.md`](docs/desktop.md)。
+- Windows 桌面端一键安装运行
 
 ## 目录与数据
 
@@ -184,7 +188,7 @@ pnpm test:client
 
 ## 版本说明
 
-- **1.1**：当前版本。基于上游 1.4.2，完成 Reels 播放体验、音量恢复、全屏控制与首页侧栏等修改。
+- **1.1**：当前版本。基于上游 1.4.2，完成 Reels 播放体验、音量恢复、全屏控制、首页侧栏等修改，并新增 Windows 桌面端轻量版。
 - **上游 1.4.2**：本项目的代码基线，未包含本修改版的 Reels 定制。
 
 ## 致谢与许可

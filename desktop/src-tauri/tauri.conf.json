@@ -27,7 +27,7 @@
     "resources": ["../desktop-runtime", "../runtime/node"],
     "windows": {
       "webviewInstallMode": {
-        "type": "offlineInstaller"
+        "type": "downloadBootstrapper"
       }
     }
   }
