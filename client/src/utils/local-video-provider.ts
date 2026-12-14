@@ -28,6 +28,16 @@ interface Upcoming {
 }
 export const VIDEO_SETTLE_MS = 200;
 
+// Hosts that resolve to the machine running the server. Media served from them
+// never crosses a network, so neither a bandwidth estimate nor a mobile-data
+// budget describes what the local disk and GPU can deliver.
+const LOCAL_MEDIA_HOSTS = new Set(['localhost', '127.0.0.1', '0.0.0.0', '::1']);
+
+export function isLocalMediaOrigin(hostname: string = location.hostname): boolean {
+  const host = hostname.trim().toLowerCase().replace(/^\[|\]$/g, '');
+  return LOCAL_MEDIA_HOSTS.has(host) || host.endsWith('.localhost');
+}
+
 /** Keep only the next Reel's most recent metadata, within this deck. */
 export class ReelVideoPreparation {
   private next?: { endpoint: string; metadata: Metadata; expiresAt: number };
@@ -118,6 +128,7 @@ export class LocalVideoDelivery {
   private readyPublished = false;
   private prepareFailures = 0;
   private playbackRate = 1;
+  private decodeChecks = 0;
 
   constructor(
     private video: HTMLVideoElement,
@@ -425,6 +436,13 @@ export class LocalVideoDelivery {
   }
 
   private networkFits(info: Metadata) {
+    // A file that is already on this machine never crosses a network, so the
+    // browser's downlink estimate says nothing about whether it can be played.
+    // Letting that estimate decide used to send every large local original into
+    // a 720p conversion: seconds of CPU before the first frame, then a new
+    // playlist and a re-attach at every window boundary. Play the original and
+    // let checkDirectDecoding() convert only when the decoder cannot keep up.
+    if (isLocalMediaOrigin()) return true;
     if (this.smallScreen()) return info.width <= 1280 && info.height <= 1280;
     const connection = (navigator as Navigator & {
       connection?: { downlink?: number; effectiveType?: string };
@@ -494,6 +512,7 @@ export class LocalVideoDelivery {
     };
     signal.addEventListener('abort', abortPrepared, { once: true });
     this.attachAt = this.position = at;
+    this.decodeChecks = 0;
     this.publishState();
     try {
       const negotiated = negotiation
@@ -761,6 +780,7 @@ export class LocalVideoDelivery {
     // opening here so the next swipe always lands on a buffered Reel.
     if (!this.disposed && this.phase === 'idle') this.prepare();
     if (!this.canPlay() || !this.attached) return;
+    this.checkDirectDecoding();
     const now = Date.now();
     if (this.session && now - this.lastPulse > 12_000) {
       const current = this.session;
@@ -773,6 +793,22 @@ export class LocalVideoDelivery {
     }
     if (!this.intended || this.video.seeking || this.video.ended) return;
     if (now - this.lastTick > 10_000 || (this.frame !== undefined && now - this.lastFrame > 10_000)) this.fail();
+  }
+
+  // A 4K original the GPU cannot decode keeps advancing while it drops frames,
+  // so nothing throws and the regular failure path never runs. Sample the frame
+  // counters a few times after startup and convert once instead of leaving the
+  // Reel visibly stuttering.
+  private checkDirectDecoding() {
+    if (this.phase !== 'ready' || this.mode !== 'original' || this.decodeChecks >= 3 ||
+        this.video.paused || this.video.seeking) return;
+    if (typeof this.video.getVideoPlaybackQuality !== 'function') return;
+    const quality = this.video.getVideoPlaybackQuality();
+    // The first second also contains the startup burst; a ratio only means
+    // something once a few seconds of frames have been decoded.
+    if (quality.totalVideoFrames < 60) return;
+    this.decodeChecks += 1;
+    if (quality.droppedVideoFrames / quality.totalVideoFrames > 0.15) this.fail();
   }
 
   destroy() {

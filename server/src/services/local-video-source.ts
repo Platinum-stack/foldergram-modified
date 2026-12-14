@@ -72,9 +72,16 @@ export async function ensureVideoMetadata(image: ImageRecord, source: string): P
   return probe;
 }
 
-export function originalVideoType(image: ImageRecord, metadata = indexedVideoMetadata(image)): string | undefined {
-  const video = metadata?.video;
-  if (!metadata || !video || video.pixelFormat !== 'yuv420p' ||
+const H264_PROFILE_HEX: Record<string, string> = {
+  'Constrained Baseline': '42e0', Baseline: '4200', Main: '4d00', High: '6400'
+};
+const HEVC_PROFILE_ID: Record<string, string> = { Main: '1', 'Main 10': '2' };
+
+function playableType(
+  image: ImageRecord, metadata: LocalVideoMetadata, modernCodecs: boolean
+): string | undefined {
+  const video = metadata.video;
+  if (!video || video.pixelFormat !== 'yuv420p' ||
       video.colorTransfer === 'smpte2084' || video.colorTransfer === 'arib-std-b67' ||
       metadata.audio.some(audio => !audio.channels || audio.channels > 2)) return;
   const containers = metadata.container?.split(',') ?? [];
@@ -86,10 +93,35 @@ export function originalVideoType(image: ImageRecord, metadata = indexedVideoMet
     }
   }
   if (!/^\.(mp4|m4v)$/i.test(image.extension) || !containers.includes('mp4') ||
-      metadata.majorBrand?.trim() === 'qt' || video.codec !== 'h264' ||
+      metadata.majorBrand?.trim() === 'qt' ||
       metadata.audio.some(audio => audio.codec !== 'aac')) return;
-  const profile = ({ 'Constrained Baseline': '42e0', Baseline: '4200', Main: '4d00', High: '6400' } as Record<string, string>)[video.profile ?? ''];
+  const audioCodec = metadata.audio.length ? ', mp4a.40.2' : '';
+  if (modernCodecs && video.codec === 'hevc' && video.level && video.level > 0) {
+    const profile = HEVC_PROFILE_ID[video.profile ?? ''];
+    if (profile) return 'video/mp4; codecs="hvc1.' + profile + '.6.L' + video.level + '.B0' + audioCodec + '"';
+    return;
+  }
+  if (modernCodecs && video.codec === 'av1' && video.profile === 'Main' &&
+      video.level != null && video.level >= 0 && video.level <= 31) {
+    return 'video/mp4; codecs="av01.0.' + String(video.level).padStart(2, '0') + 'M.08' + audioCodec + '"';
+  }
+  if (video.codec !== 'h264') return;
+  const profile = H264_PROFILE_HEX[video.profile ?? ''];
   if (!profile || !video.level || video.level < 9 || video.level > 62) return;
   const avc = 'avc1.' + profile + video.level.toString(16).padStart(2, '0');
-  return 'video/mp4; codecs="' + avc + (metadata.audio.length ? ', mp4a.40.2' : '') + '"';
+  return 'video/mp4; codecs="' + avc + audioCodec + '"';
+}
+
+export function originalVideoType(image: ImageRecord, metadata = indexedVideoMetadata(image)): string | undefined {
+  return metadata ? playableType(image, metadata, false) : undefined;
+}
+
+/**
+ * Type of the original when the browser may decode it directly. It extends the
+ * legacy preview policy with codecs that depend on platform support (HEVC, AV1)
+ * so a local original still plays from disk instead of being converted. The
+ * client asks canPlayType before it uses the result.
+ */
+export function directPlaybackVideoType(image: ImageRecord, metadata = indexedVideoMetadata(image)): string | undefined {
+  return metadata ? playableType(image, metadata, true) : undefined;
 }

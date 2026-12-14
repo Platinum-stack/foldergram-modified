@@ -56,6 +56,27 @@ const MAX_MANIFEST_BYTES = 16_384;
 const inputFormats = 'mov,matroska,webm,m4v,h264,avi,mpegts';
 let encoderCapabilities: Promise<{ decoders: Set<string>; h264: boolean; aac: boolean; hdr: boolean }> | undefined;
 
+// Windows refuses to replace a file another handle has open, and a virus
+// scanner can briefly hold a freshly written one. The playlist and segments are
+// served while FFmpeg keeps publishing revisions, so a failed rename would abort
+// the whole window. Retry the few transient codes briefly instead.
+const REPLACE_ATTEMPTS = 20;
+const REPLACE_RETRY_MS = 25;
+const transientReplaceErrors = new Set(['EPERM', 'EBUSY', 'EACCES']);
+
+export async function replaceHlsFile(from: string, to: string, signal?: AbortSignal): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await fs.rename(from, to);
+      return;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (attempt >= REPLACE_ATTEMPTS || !transientReplaceErrors.has(code ?? '')) throw error;
+      await setTimeout(REPLACE_RETRY_MS, undefined, { signal });
+    }
+  }
+}
+
 export async function supportsHlsEncoding(metadata: LocalVideoMetadata, codec: string): Promise<boolean> {
   if (!metadata.container?.split(',').some(format => inputFormats.split(',').includes(format))) return false;
   encoderCapabilities ??= Promise.all(['-decoders', '-encoders', '-filters'].map(flag =>
@@ -319,7 +340,7 @@ async function runWindow(options: EncodeOptions, hardware: HardwareEncoding | nu
           isFinal = body.includes('#EXT-X-ENDLIST');
         }
         await fs.writeFile(temporary, chunks, { flag: 'wx', mode: 0o600, signal });
-        await fs.rename(temporary, finalPath);
+        await replaceHlsFile(temporary, finalPath, signal);
         outputBytes -= outputSizes.get(name) ?? 0;
         outputSizes.set(name, size);
         options.onFile(name, size);

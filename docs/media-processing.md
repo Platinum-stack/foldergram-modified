@@ -243,6 +243,15 @@ browser and connection can handle it. Otherwise, FFmpeg prepares short sections
 as you watch. Foldergram keeps those sections in a temporary cache so it can
 reuse them the next time you play or seek in the same video.
 
+When you watch from the machine that runs Foldergram, the original always plays
+directly: the browser reads the file over HTTP byte ranges and decodes it with
+the platform decoder, so a 4K original starts immediately and never switches
+playlists mid-video. Conversion happens only when the browser cannot decode the
+original, for example `.mkv`, HEVC without platform support, or HDR, or when the
+decoder cannot keep up with the original and Foldergram falls back to the
+converted stream. Remote and LAN viewers still respect the connection estimate,
+so a phone does not download a 4K original over Wi-Fi.
+
 You see the cover while playback starts. If the video can't play, select
 **Retry playback** in the player. The first play or a jump to a new part of
 the video may take longer and use more CPU when conversion is needed.

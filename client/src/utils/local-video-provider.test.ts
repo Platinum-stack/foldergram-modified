@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MediaContext, Src } from 'vidstack';
 
 import { RequestError, requestJson } from '../api/http';
-import { LocalVideoDelivery, ReelVideoPreparation, VIDEO_SETTLE_MS, type LocalVideoOptions } from './local-video-provider';
+import {
+  isLocalMediaOrigin, LocalVideoDelivery, ReelVideoPreparation, VIDEO_SETTLE_MS, type LocalVideoOptions
+} from './local-video-provider';
 
 vi.mock('../api/http', async importOriginal => ({
   ...await importOriginal<typeof import('../api/http')>(), requestJson: vi.fn()
@@ -78,6 +80,61 @@ afterEach(() => {
 describe('Vidstack local video delivery', () => {
   const source = { src: '/api/videos/1/playback', type: 'video/object' };
   const idle = { pending: false, hasFrame: false, failed: false };
+
+  it('treats only loopback hosts as a local media origin', () => {
+    expect(isLocalMediaOrigin('localhost')).toBe(true);
+    expect(isLocalMediaOrigin('127.0.0.1')).toBe(true);
+    expect(isLocalMediaOrigin('[::1]')).toBe(true);
+    expect(isLocalMediaOrigin('app.localhost')).toBe(true);
+    expect(isLocalMediaOrigin('192.168.1.20')).toBe(false);
+    expect(isLocalMediaOrigin('foldergram.example.com')).toBe(false);
+  });
+
+  it('plays a large original directly instead of converting it for a local server', async () => {
+    Object.defineProperty(navigator, 'connection', {
+      configurable: true, value: { downlink: 3, effectiveType: '4g' }
+    });
+    try {
+      vi.mocked(requestJson).mockImplementation(async url => {
+        if (String(url).endsWith('/sessions')) throw new Error('a local original must not be converted');
+        return { ...metadata, original: { url: '/original.mp4', type: 'video/mp4' } };
+      });
+      const f = fixture();
+      vi.spyOn(f.video, 'canPlayType').mockReturnValue('probably');
+      await start(f.delivery);
+      expect(f.load).toHaveBeenCalledWith(
+        { src: '/original.mp4', type: 'video/mp4' }, expect.any(AbortSignal), 0);
+    } finally {
+      delete (navigator as unknown as Record<string, unknown>).connection;
+    }
+  });
+
+  it('converts a local original once its decoding keeps dropping frames', async () => {
+    vi.useFakeTimers();
+    mockRequests();
+    const requests = vi.mocked(requestJson).getMockImplementation()!;
+    vi.mocked(requestJson).mockImplementation(async (url, options) => String(url).endsWith('/sessions')
+      ? requests(url, options)
+      : { ...metadata, original: { url: '/original.mp4', type: 'video/mp4' } });
+    const f = fixture();
+    vi.spyOn(f.video, 'canPlayType').mockReturnValue('probably');
+    Object.defineProperty(f.video, 'getVideoPlaybackQuality', {
+      configurable: true,
+      value: () => ({
+        totalVideoFrames: 120, droppedVideoFrames: 60, corruptedVideoFrames: 0,
+        creationTime: 0, totalFrameDelay: 0
+      })
+    });
+    f.delivery.setup();
+    await start(f.delivery);
+    expect(f.load).toHaveBeenLastCalledWith(
+      { src: '/original.mp4', type: 'video/mp4' }, expect.any(AbortSignal), 0);
+    await vi.advanceTimersByTimeAsync(4_000);
+    expect(requestJson).toHaveBeenCalledWith(source.src + '/sessions',
+      expect.objectContaining({ body: JSON.stringify({ at: 0, profile: 'standard' }) }));
+    expect(f.load).toHaveBeenLastCalledWith(
+      { src: '/window/0/stream.m3u8', type: 'application/vnd.apple.mpegurl' }, expect.any(AbortSignal), 0);
+  });
 
   it('cancels a passing card, waits for the settled card, and starts immediately on explicit play', async () => {
     vi.useFakeTimers();
