@@ -6,6 +6,7 @@
 
 [![版本](https://img.shields.io/badge/fork-v1.1-4fc08d?style=flat-square)](README.md)
 [![上游版本](https://img.shields.io/badge/upstream-v1.4.2-blue?style=flat-square)](https://github.com/foldergram/foldergram)
+[![桌面端](https://img.shields.io/badge/Windows-desktop-blue?style=flat-square)](https://gitee.com/Platinum-stack/foldergram/releases/tag/v1.1.0-desktop)
 [![Node.js](https://img.shields.io/badge/Node.js-22%20LTS-green?style=flat-square)](https://nodejs.org/)
 [![Vue](https://img.shields.io/badge/Vue.js-3-4fc08d?style=flat-square)](https://vuejs.org/)
 [![License](https://img.shields.io/badge/License-AGPL_v3-blue.svg?style=flat-square)](LICENSE)
@@ -21,6 +22,23 @@
 上游 Foldergram 是一个本地优先、自托管的照片/视频画廊：把本地文件夹映射成 Instagram 风格的 App Folder 主页，提供 Home 信息流、Reels 视频流、Library 浏览、轮播帖子、只读 Immich 集成等功能。上游代码基线为 **v1.4.2**，许可证为 **AGPL-3.0**。
 
 本修改版完整保留了上游的架构、数据格式和运行方式，主要改动集中在前端 Reels 页面与本地视频播放体验。
+
+## Windows 桌面端
+
+本项目提供 Windows x64 桌面端轻量版。桌面端使用 **Tauri 2 + WebView2** 做窗口外壳，内部启动自带的 Node.js 运行时、服务端和前端页面，不需要另行安装 Node.js、pnpm 或 ffmpeg。桌面端与网页版共用同一套服务端和前端代码，视频播放、索引扫描和转码能力一致。
+
+**下载：**
+
+- [Foldergram Desktop 1.1.0 Windows x64 轻量版](https://gitee.com/Platinum-stack/foldergram/releases/download/v1.1.0-desktop/Foldergram-Desktop-1.1.0-x64-download-bootstrapper-setup.exe)
+
+轻量版安装包约 **48 MB**。如果电脑已安装 WebView2 且版本足够，安装时只做版本检查；如果没有安装或版本过低，安装程序会联网下载 WebView2 引导程序并安装运行时，因此安装过程需要保持联网。
+
+安装说明：
+
+1. 运行 `-setup.exe`，默认仅为当前用户安装，不需要管理员权限。
+2. 安装包未签名，Windows SmartScreen 提示时选择「更多信息」→「仍要运行」。
+3. 安装后请按本机情况修改安装目录内 `.env` 的 `DATA_ROOT`、`GALLERY_ROOT` 等路径。
+4. 桌面端启动后不显示命令行窗口；关闭窗口时会一起结束内置服务端进程。
 
 ## 界面预览
 
@@ -44,6 +62,7 @@
 | 音量控件 | 直接使用静音按钮 | Home 信息流改用 `VolumeControl`，可调音量而不只是静音 |
 | 横屏 Reels 操作栏 | 固定配色 | 横屏桌面操作栏改为跟随主题文字色，并保留阴影保证可读性 |
 | 信息侧栏 | 较窄、滚动条可见 | Reels 信息侧栏加宽、提高高度上限并隐藏滚动条 |
+| 桌面端 | 无 | Tauri 2 + WebView2 Windows 轻量版，内置 Node 与服务端 |
 | 测试 | 上游测试 | 针对音量恢复、加载占位、全屏切换等改动补充/调整测试 |
 
 ### 改动范围
@@ -91,6 +110,7 @@
 - 音量设置持久恢复
 - 无加载转圈，封面自然过渡到视频
 - Reels 页面全屏按钮与全屏时的稳定布局
+- Windows 桌面端一键安装运行
 
 ## 目录与数据
 
@@ -168,7 +188,7 @@ pnpm test:client
 
 ## 版本说明
 
-- **1.1**：当前版本。基于上游 1.4.2，完成 Reels 播放体验、音量恢复、全屏控制与首页侧栏等修改。
+- **1.1**：当前版本。基于上游 1.4.2，完成 Reels 播放体验、音量恢复、全屏控制与首页侧栏等修改，并提供 Windows 桌面端轻量版。
 - **上游 1.4.2**：本项目的代码基线，未包含本修改版的 Reels 定制。
 
 ## 致谢与许可
