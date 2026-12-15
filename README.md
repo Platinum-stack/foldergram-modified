@@ -2,7 +2,7 @@
 
 # Foldergram 修改版 v1.1
 
-**基于开源项目 [Foldergram](https://github.com/foldergram/foldergram) 1.4.2 的本地修改版，重点强化 Reels 短视频浏览体验。**
+**给本地收藏的视频做一个稳定、可离线浏览的入口：基于开源项目 [Foldergram](https://github.com/foldergram/foldergram) 1.4.2 的本地修改版，重点强化 Reels 短视频浏览体验。**
 
 [![版本](https://img.shields.io/badge/fork-v1.1-4fc08d?style=flat-square)](README.md)
 [![上游版本](https://img.shields.io/badge/upstream-v1.4.2-blue?style=flat-square)](https://github.com/foldergram/foldergram)
@@ -14,6 +14,16 @@
 </div>
 
 ---
+
+## 为什么做这个项目
+
+起因很实际：抖音和 B 站上有些视频会因为各种说不清的原因下架，收藏过的视频说没就没；等哪天想再看时，标题忘了、链接失效了，怎么搜都找不到。那种“明明我收藏过，却再也看不了”的感觉挺难受的。
+
+所以想找一个本地化的“刷视频”项目：把已经保存到本地的视频整理成类似短视频 App 的信息流，想看的时候直接打开，不依赖平台今天还在不在。问 AI 找了几个方案，但都差点意思：有的偏下载器，只负责抓视频；有的偏网盘或文件管理器，缺少“刷”的感觉；还有的部署和交互都太重，不像一个顺手的本地播放器。
+
+后来看到 [Foldergram](https://github.com/foldergram/foldergram)：本地优先、自托管，把本地文件夹映射成 Instagram 风格的画廊，已经有 Home 信息流、Reels 视频流和 Library 浏览，方向是对的。但实际用下来，Reels 体验还不够顺手：滑动时背景切换生硬、首帧等待明显、音量设置记不住、全屏播放不够稳定。
+
+于是基于 Foldergram 1.4.2 做了这个本地修改版，并借助 AI 一点点改前端和播放器：让本地视频像刷短视频一样顺滑，同时保留原文件仍在原目录、服务端数据格式不变。这个项目首先是给自己用的，也顺手补了一个 Windows 桌面端，让以后打开它就像打开一个普通应用。
 
 ## 这是什么
 
