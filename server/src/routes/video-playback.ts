@@ -5,10 +5,10 @@ import { hlsCache } from '../services/hls-cache.js';
 import { HLS_MANIFEST, HlsDeliveryError } from '../services/hls-encoder.js';
 import { log } from '../services/log-service.js';
 import {
-  ensureVideoMetadata, getIndexedLocalVideo, originalVideoType, resolveCurrentVideoOriginal
+  directPlaybackVideoType, ensureVideoMetadata, getIndexedLocalVideo, resolveCurrentVideoOriginal
 } from '../services/local-video-source.js';
 import type { ImageRecord } from '../types/models.js';
-import { applyNoStoreMediaHeaders } from '../utils/media-response.js';
+import { applyNoStoreMediaHeaders, applyOriginalMediaHeaders } from '../utils/media-response.js';
 
 const idSchema = z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const requestSchema = z.object({
@@ -69,7 +69,7 @@ export function registerVideoPlaybackRoutes(
       try {
         const source = await resolveCurrentVideoOriginal(image);
         const metadata = await ensureVideoMetadata(image, source);
-        const directType = originalVideoType(image, metadata);
+        const directType = directPlaybackVideoType(image, metadata);
         response.json({
           duration: (metadata.durationMs ?? 0) / 1000,
           bitrate: metadata.bitrate,
@@ -87,12 +87,22 @@ export function registerVideoPlaybackRoutes(
       const image = authorize(request, response);
       if (!image) return;
       try {
-        const contentType = originalVideoType(image)?.split(';')[0];
+        const contentType = directPlaybackVideoType(image)?.split(';')[0];
         if (!contentType) {
           response.status(415).json({ message: 'This original requires streaming conversion.' });
           return;
         }
-        response.type(contentType).sendFile(await resolveCurrentVideoOriginal(image));
+        const source = await resolveCurrentVideoOriginal(image);
+        // The original is now the playback source, not a download. Keep the
+        // byte ranges and validators a media element needs to seek, and let the
+        // browser reuse bytes it already buffered instead of refetching them.
+        applyOriginalMediaHeaders(response);
+        response.type(contentType);
+        response.sendFile(source, { cacheControl: false, dotfiles: 'deny' }, error => {
+          if (error && !response.headersSent && !response.destroyed) {
+            response.status(404).json({ message: 'The original video is unavailable.' });
+          }
+        });
       } catch (error) {
         sendError(response, error);
       }

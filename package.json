@@ -1,7 +1,7 @@
 {
   "name": "foldergram",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.4.2",
   "license": "AGPL-3.0-only",
   "packageManager": "pnpm@10.28.0",
   "workspaces": [
@@ -24,9 +24,11 @@
     "test": "node scripts/run-workspace-script.mjs server test && node scripts/run-workspace-script.mjs client test",
     "test:server": "node scripts/run-workspace-script.mjs server test",
     "test:client": "node scripts/run-workspace-script.mjs client test",
-    "test:browser": "node scripts/run-workspace-script.mjs client test:browser"
+    "test:browser": "node scripts/run-workspace-script.mjs client test:browser",
+    "tauri": "tauri"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
     "concurrently": "^9.1.2",
     "cross-env": "^10.0.0"
   }

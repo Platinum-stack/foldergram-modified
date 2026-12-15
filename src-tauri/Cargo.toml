@@ -1,0 +1,18 @@
+[package]
+name = "foldergram-desktop"
+version = "1.1.2"
+description = "Foldergram desktop shell powered by Tauri 2"
+authors = ["DeepSeek"]
+edition = "2021"
+rust-version = "1.77.2"
+
+[lib]
+name = "foldergram_desktop"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+rfd = "0.15"

@@ -49,17 +49,38 @@ function detectQsv(): Promise<boolean> {
     '-init_hw_device', 'qsv=hw',
     '-f', 'lavfi', '-i', 'color=c=black:s=256x144:d=0.1',
     '-vf', 'format=nv12,hwupload', '-c:v', 'h264_qsv', '-f', 'null', '-'
-  ], { timeout: 8000, maxBuffer: 64 * 1024 }).then(() => true, () => false);
+  ], { timeout: 8000, maxBuffer: 64 * 1024, windowsHide: true }).then(() => true, () => false);
   return qsvSupport;
 }
 const MAX_MANIFEST_BYTES = 16_384;
 const inputFormats = 'mov,matroska,webm,m4v,h264,avi,mpegts';
 let encoderCapabilities: Promise<{ decoders: Set<string>; h264: boolean; aac: boolean; hdr: boolean }> | undefined;
 
+// Windows refuses to replace a file another handle has open, and a virus
+// scanner can briefly hold a freshly written one. The playlist and segments are
+// served while FFmpeg keeps publishing revisions, so a failed rename would abort
+// the whole window. Retry the few transient codes briefly instead.
+const REPLACE_ATTEMPTS = 20;
+const REPLACE_RETRY_MS = 25;
+const transientReplaceErrors = new Set(['EPERM', 'EBUSY', 'EACCES']);
+
+export async function replaceHlsFile(from: string, to: string, signal?: AbortSignal): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await fs.rename(from, to);
+      return;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (attempt >= REPLACE_ATTEMPTS || !transientReplaceErrors.has(code ?? '')) throw error;
+      await setTimeout(REPLACE_RETRY_MS, undefined, { signal });
+    }
+  }
+}
+
 export async function supportsHlsEncoding(metadata: LocalVideoMetadata, codec: string): Promise<boolean> {
   if (!metadata.container?.split(',').some(format => inputFormats.split(',').includes(format))) return false;
   encoderCapabilities ??= Promise.all(['-decoders', '-encoders', '-filters'].map(flag =>
-    execFileAsync('ffmpeg', ['-hide_banner', flag], { timeout: 6000, maxBuffer: 512 * 1024 })
+    execFileAsync('ffmpeg', ['-hide_banner', flag], { timeout: 6000, maxBuffer: 512 * 1024, windowsHide: true })
   )).then(([decoders, encoders, filters]) => ({
     decoders: new Set(decoders.stdout.replace(/\r/g, '').split('\n').flatMap(line => {
       const found = /^\s*V[.A-Z]{5}\s+(\S+)\s+(.*)$/.exec(line);
@@ -187,7 +208,7 @@ export async function validateHlsInput(sourcePath: string, metadata: LocalVideoM
       '-ss', String(position), '-threads', DECODE_THREADS, '-err_detect', 'explode', '-i', sourcePath,
       '-t', String(sampleSeconds), '-map', '0:' + videoIndex, ...(audioIndex === null ? ['-an'] : ['-map', '0:' + audioIndex]),
       '-vf', videoFilters(metadata, 'low'), '-stats_period', '1', '-progress', 'pipe:1', '-nostats', '-f', 'null', '-'
-    ], { signal, killSignal: 'SIGKILL', maxBuffer: 32 * 1024 });
+    ], { signal, killSignal: 'SIGKILL', maxBuffer: 32 * 1024, windowsHide: true });
     if (!/^frame=\s*[1-9]\d*$/m.test(stdout)) {
       throw new HlsDeliveryError(422, 'The original did not decode a video frame.');
     }
@@ -201,7 +222,7 @@ async function canCopyWindow(options: EncodeOptions, videoIndex: number, signal:
       '-v', 'error', '-protocol_whitelist', 'file', '-format_whitelist', inputFormats,
       '-select_streams', String(videoIndex), '-read_intervals', '%+' + options.durationSeconds,
       '-show_entries', 'packet=pts_time,flags', '-of', 'csv=p=0', options.sourcePath
-    ], { signal, timeout: 5000, maxBuffer: 256 * 1024 });
+    ], { signal, timeout: 5000, maxBuffer: 256 * 1024, windowsHide: true });
     const packets = stdout.trim().split(/\r?\n/).map(line => line.split(','));
     const first = Number(packets[0]?.[0]);
     if (!packets[0]?.[1]?.includes('K') || !Number.isFinite(first) || Math.abs(first) > 0.25) return false;
@@ -319,7 +340,7 @@ async function runWindow(options: EncodeOptions, hardware: HardwareEncoding | nu
           isFinal = body.includes('#EXT-X-ENDLIST');
         }
         await fs.writeFile(temporary, chunks, { flag: 'wx', mode: 0o600, signal });
-        await fs.rename(temporary, finalPath);
+        await replaceHlsFile(temporary, finalPath, signal);
         outputBytes -= outputSizes.get(name) ?? 0;
         outputSizes.set(name, size);
         options.onFile(name, size);
@@ -368,7 +389,7 @@ async function runWindow(options: EncodeOptions, hardware: HardwareEncoding | nu
       '-f', 'hls', '-hls_time', String(SEGMENT_SECONDS), '-hls_playlist_type', 'event',
       '-hls_flags', 'independent_segments', '-hls_segment_filename', target + 'segment-%03d.ts',
       '-http_persistent', '1', '-method', 'PUT', target + HLS_MANIFEST
-    ], { signal, maxBuffer: 256 * 1024 });
+    ], { signal, maxBuffer: 256 * 1024, windowsHide: true });
   } catch (error) {
     encoderError = error;
   } finally {

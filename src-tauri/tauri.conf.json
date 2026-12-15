@@ -1,0 +1,40 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Foldergram Desktop",
+  "version": "1.1.2",
+  "identifier": "com.deepseek.foldergram-desktop",
+  "build": {
+    "beforeDevCommand": "pnpm build:server && pnpm build:client",
+    "devUrl": "http://127.0.0.1:4141",
+    "beforeBuildCommand": "pnpm build:server && pnpm build:client && node scripts/copy-client-dist.mjs",
+    "frontendDist": "../client/dist"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "resources": ["../desktop-runtime", "../runtime/node", "../runtime/ffmpeg"],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      },
+      "nsis": {
+        "languages": ["SimpChinese", "English"],
+        "displayLanguageSelector": false,
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico"
+      }
+    }
+  }
+}

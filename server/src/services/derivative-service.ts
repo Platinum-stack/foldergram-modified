@@ -132,7 +132,8 @@ async function ensureParentDirectory(filePath: string): Promise<void> {
 
 async function runBinary(command: string, args: string[]): Promise<void> {
   await execFileAsync(command, args, {
-    maxBuffer: 8 * 1024 * 1024
+    maxBuffer: 8 * 1024 * 1024,
+    windowsHide: true
   });
 }
 
@@ -157,7 +158,8 @@ async function readMediaProbe(sourcePath: string): Promise<FfprobePayload> {
     ],
     {
       maxBuffer: 2 * 1024 * 1024,
-      timeout: 30_000
+      timeout: 30_000,
+      windowsHide: true
     }
   );
 
@@ -632,7 +634,8 @@ async function getAudioDecoderCodecs(): Promise<Set<string>> {
   if (!audioDecoderCodecs) {
     audioDecoderCodecs = execFileAsync('ffmpeg', ['-hide_banner', '-decoders'], {
       maxBuffer: 2 * 1024 * 1024,
-      timeout: 6000
+      timeout: 6000,
+      windowsHide: true
     }).then(({ stdout }) => {
       const codecs = new Set<string>();
       // Windows FFmpeg emits CRLF line endings; strip trailing \r so the

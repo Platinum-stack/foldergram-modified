@@ -33,3 +33,9 @@ data-test/
 # Machine-specific pnpm config and unused banner asset
 .npmrc
 client/public/github_banner.png
+# Desktop build outputs and bundled runtime binaries
+src-tauri/target/
+client/dist-old-*/
+desktop-runtime/
+release-assets/
+runtime/

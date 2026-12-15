@@ -10,7 +10,7 @@ import type { ImageRecord, LocalVideoMetadata } from '../types/models.js';
 import { isSameOrWithinPath } from '../utils/path-utils.js';
 import {
   encodeHlsWindow, HLS_MANIFEST, HLS_SEGMENT, HLS_WINDOW_SECONDS, HlsDeliveryError,
-  hlsWindowReservation, type HlsProfile
+  hlsWindowReservation, replaceHlsFile, type HlsProfile
 } from './hls-encoder.js';
 
 const MAX_WINDOWS = 256;
@@ -485,7 +485,7 @@ class HlsCache {
       const bytes = Buffer.byteLength(body) + [...retained].reduce((sum, name) => sum + (files.get(name) ?? 0), 0);
       if (bytes > row.reserved_bytes) return false;
       await fs.writeFile(temporary, body, { flag: 'wx', mode: 0o600 });
-      await fs.rename(temporary, manifestPath);
+      await replaceHlsFile(temporary, manifestPath);
       for (const name of files.keys()) {
         if (name !== HLS_MANIFEST && !retained.has(name)) {
           await fs.unlink(path.join(directory, name)).catch(() => undefined);

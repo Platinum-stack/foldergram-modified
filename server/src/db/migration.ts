@@ -364,7 +364,8 @@ function runDbmateUp(databasePath: string, options: StartupMigrationOptions = {}
     {
       cwd: repositoryRoot,
       env: process.env,
-      stdio: 'inherit'
+      stdio: 'inherit',
+      windowsHide: true
     }
   );
 

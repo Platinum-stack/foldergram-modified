@@ -8,6 +8,7 @@ import { promisify } from 'node:util';
 import type { Express, Request, Response } from 'express';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import type { ImageRecord, LocalVideoMetadata } from '../src/types/models.js';
 import { requestTestApp } from './http-test-utils.js';
 
 const run = promisify(execFile);
@@ -145,7 +146,10 @@ describe.skipIf(binariesAvailable.includes(false)).sequential('local on-demand s
     const directUrl = '/api/videos/' + direct.id + '/playback';
     const negotiated = await get(directUrl);
     expect(negotiated.body.original).toMatchObject({ url: directUrl + '/original', type: expect.stringContaining('avc1.') });
-    expect((await get(directUrl + '/original', { Range: 'bytes=0-99' })).status).toBe(206);
+    const originalResponse = await get(directUrl + '/original', { Range: 'bytes=0-99' });
+    expect(originalResponse.status).toBe(206);
+    expect(originalResponse.headers.get('accept-ranges')).toBe('bytes');
+    expect(originalResponse.headers.get('cache-control')).toContain('no-cache');
     expect((await get('/previews/' + converted.preview_path)).status).toBe(410);
 
     const base = '/api/videos/' + converted.id + '/playback';
@@ -200,6 +204,34 @@ describe.skipIf(binariesAvailable.includes(false)).sequential('local on-demand s
     expect((await scanner.scanAll('manual', { repairUnchangedDerivatives: true }))?.status).toBe('completed');
     await expect(fs.stat(path.join(config.previewsDir, converted.preview_path))).rejects.toMatchObject({ code: 'ENOENT' });
   }, 30_000);
+
+  it('offers HEVC and AV1 originals to direct playback only', async () => {
+    const { directPlaybackVideoType, originalVideoType } = await import('../src/services/local-video-source.js');
+    const image = { id: 1, extension: '.mp4' } as unknown as ImageRecord;
+    const metadata = (video: Record<string, unknown>) => ({
+      version: 2, container: 'mov,mp4,m4a,3gp,3g2,mj2', majorBrand: 'isom', durationMs: 1_000,
+      displayWidth: 3840, displayHeight: 2160, bitrate: 20_000_000, rotation: null,
+      video: {
+        index: 0, pixelFormat: 'yuv420p', bitDepth: 8, colorTransfer: 'bt709',
+        sampleAspectRatio: '1:1', ...video
+      },
+      audio: [{ index: 1, codec: 'aac', channels: 2 }]
+    }) as unknown as LocalVideoMetadata;
+
+    const hevc = metadata({ codec: 'hevc', profile: 'Main', level: 120 });
+    expect(originalVideoType(image, hevc)).toBeUndefined();
+    expect(directPlaybackVideoType(image, hevc)).toBe('video/mp4; codecs="hvc1.1.6.L120.B0, mp4a.40.2"');
+
+    const av1 = metadata({ codec: 'av1', profile: 'Main', level: 8 });
+    expect(directPlaybackVideoType(image, av1)).toBe('video/mp4; codecs="av01.0.08M.08, mp4a.40.2"');
+
+    const h264 = metadata({ codec: 'h264', profile: 'High', level: 51 });
+    expect(directPlaybackVideoType(image, h264)).toBe('video/mp4; codecs="avc1.640033, mp4a.40.2"');
+    expect(originalVideoType(image, h264)).toBe('video/mp4; codecs="avc1.640033, mp4a.40.2"');
+
+    const tenBitHevc = metadata({ codec: 'hevc', profile: 'Main 10', level: 123, pixelFormat: 'yuv420p10le' });
+    expect(directPlaybackVideoType(image, tenBitHevc)).toBeUndefined();
+  });
 
   it('caches the full short window and reuses it without exposing a warmup lease', async () => {
     await fixture('warm-opening.mkv', ['-c:v', 'libvpx-vp9', '-deadline', 'realtime'], 28);
