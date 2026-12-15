@@ -6,7 +6,7 @@
 
 [![版本](https://img.shields.io/badge/fork-v1.1-4fc08d?style=flat-square)](README.md)
 [![上游版本](https://img.shields.io/badge/upstream-v1.4.2-blue?style=flat-square)](https://github.com/foldergram/foldergram)
-[![桌面端](https://img.shields.io/badge/Windows-desktop-blue?style=flat-square)](https://gitee.com/Platinum-stack/foldergram/releases/tag/v1.1.0-desktop)
+[![桌面端](https://img.shields.io/badge/Windows-desktop-blue?style=flat-square)](https://github.com/Platinum-stack/foldergram-Desktop/releases/tag/v1.1.0-desktop)
 [![Node.js](https://img.shields.io/badge/Node.js-22%20LTS-green?style=flat-square)](https://nodejs.org/)
 [![Vue](https://img.shields.io/badge/Vue.js-3-4fc08d?style=flat-square)](https://vuejs.org/)
 [![License](https://img.shields.io/badge/License-AGPL_v3-blue.svg?style=flat-square)](LICENSE)
@@ -39,9 +39,9 @@
 
 **下载：**
 
-- [Foldergram Desktop 1.1.0 Windows x64 轻量版](https://gitee.com/Platinum-stack/foldergram/releases/download/v1.1.0-desktop/Foldergram-Desktop-1.1.0-x64-download-bootstrapper-setup.exe)
+- [Foldergram Desktop 1.1 Windows x64 安装版](https://github.com/Platinum-stack/foldergram-Desktop/releases/download/v1.1.0-desktop/Foldergram-Desktop-1.1-x64-download-bootstrapper-setup.exe)
 
-轻量版安装包约 **48 MB**。如果电脑已安装 WebView2 且版本足够，安装时只做版本检查；如果没有安装或版本过低，安装程序会联网下载 WebView2 引导程序并安装运行时，因此安装过程需要保持联网。
+安装包通过 GitHub Releases 分发。如果电脑已安装 WebView2 且版本足够，安装时只做版本检查；如果没有安装或版本过低，安装程序会联网下载 WebView2 引导程序并安装运行时，因此安装过程需要保持联网。
 
 安装说明：
 
