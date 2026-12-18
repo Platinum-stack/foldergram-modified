@@ -229,6 +229,8 @@ export const useAppStore = defineStore('app', {
       this.theme = theme;
       document.documentElement.dataset.theme = theme;
       document.documentElement.style.colorScheme = theme;
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', theme === 'dark' ? '#0d1014' : '#f4f5f7');
     },
 
     setLocale(locale: string | SupportedLocale, options: { persist?: boolean } = {}) {
